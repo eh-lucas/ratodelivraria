@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnDestroy, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, NavigationEnd } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
@@ -11,7 +11,7 @@ import { TranslatePipe } from '../../i18n/translate-pipe';
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.scss',
 })
-export class SidebarComponent {
+export class SidebarComponent implements OnDestroy {
   @Input() collapsed = false;
   @Output() toggle = new EventEmitter<void>();
   @Output() navigate = new EventEmitter<void>();

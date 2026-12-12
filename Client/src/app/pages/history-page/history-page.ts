@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { TranslatePipe } from '../../i18n/translate-pipe';
 import { AuthRequiredComponent } from '../../components/auth-required/auth-required';
@@ -80,6 +80,12 @@ export class HistoryPage implements OnInit {
 
   closeDetail(): void {
     this.detail = null;
+    this.detailLoading = false;
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.detail || this.detailLoading) this.closeDetail();
   }
 
   // Diferencia carrinho de consulta unitária. Backend salva { isbn, isCart } por transação.

@@ -1,10 +1,12 @@
 <main class="login">
   <div class="login-card">
     <header class="brand">
-      <img src="/assets/rato.png" alt="" class="brand-mascote" aria-hidden="true" />
-      <p class="wordmark" aria-label="ratodelivraria.com.br">
-        <span class="wordmark-accent">rato</span>delivraria<span class="wordmark-accent">.</span>com<span class="wordmark-accent">.</span>br
-      </p>
+      <a routerLink="/home" [attr.aria-label]="'ratodelivraria.com.br'">
+        <img src="/assets/rato.png" alt="" class="brand-mascote" aria-hidden="true" />
+        <p class="wordmark">
+          <span class="wordmark-accent">rato</span>delivraria<span class="wordmark-accent">.</span>com<span class="wordmark-accent">.</span>br
+        </p>
+      </a>
     </header>
 
     <h1 class="title">{{ 'Criar conta' | t }}</h1>

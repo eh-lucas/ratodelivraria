@@ -3,6 +3,8 @@
 }
 
 .sidebar {
+  position: sticky;
+  top: 0;
   display: flex;
   flex-direction: column;
   width: var(--sidebar-w-expanded);
@@ -78,5 +80,15 @@
     left: 0;
     z-index: 50;
     box-shadow: 2px 0 8px rgba(0, 0, 0, 0.05);
+
+    // No drawer mobile os rótulos sempre aparecem, mesmo se estava recolhida no desktop.
+    &.collapsed {
+      width: var(--sidebar-w-expanded);
+
+      .label {
+        opacity: 1;
+        pointer-events: auto;
+      }
+    }
   }
 }

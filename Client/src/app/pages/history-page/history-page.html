@@ -61,7 +61,7 @@
   <!-- Modal de detalhes -->
   @if (detail || detailLoading) {
     <div class="modal-backdrop" (click)="closeDetail()">
-      <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
         <button class="modal-close" (click)="closeDetail()" [aria-label]="'Fechar' | t">×</button>
 
         @if (detailLoading) {
