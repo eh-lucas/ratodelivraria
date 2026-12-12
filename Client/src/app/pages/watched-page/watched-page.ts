@@ -79,9 +79,9 @@ export class WatchedPage implements OnInit, OnDestroy {
   }
 
   submit(): void {
-    const isbn = this.newIsbn.replace(/\D/g, '');
+    const isbn = this.newIsbn.replace(/[\s-]/g, '').toUpperCase();
 
-    if (isbn.length !== 10 && isbn.length !== 13) {
+    if (!/^\d{9}[\dX]$|^\d{13}$/.test(isbn)) {
       this.formError = 'Informe um ISBN de 10 ou 13 dígitos.';
       return;
     }
@@ -117,11 +117,21 @@ export class WatchedPage implements OnInit, OnDestroy {
 
   remove(item: WatchedBook): void {
     if (!confirm(`Remover "${item.title}" da lista de observados?`)) return;
-    this.service.remove(item.id).subscribe();
+    this.loadError = '';
+    this.service.remove(item.id).subscribe({
+      error: () => {
+        this.loadError = 'Não foi possível remover o livro. Tente novamente.';
+      },
+    });
   }
 
   togglePause(item: WatchedBook): void {
-    this.service.togglePause(item).subscribe();
+    this.loadError = '';
+    this.service.togglePause(item).subscribe({
+      error: () => {
+        this.loadError = 'Não foi possível atualizar o status. Tente novamente.';
+      },
+    });
   }
 
   ruleLabel(w: WatchedBook): string {
