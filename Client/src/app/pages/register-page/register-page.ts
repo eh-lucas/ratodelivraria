@@ -67,11 +67,19 @@ export class RegisterPage implements OnInit, AfterViewInit {
   passwordMatchValidator() {
     return (control: AbstractControl): ValidationErrors | null => {
       const password = control.get('password')?.value;
-      const confirmPassword = control.get('confirmPassword')?.value;
+      const confirmControl = control.get('confirmPassword');
+      const confirmPassword = confirmControl?.value;
 
       if (password && confirmPassword && password !== confirmPassword) {
-        control.get('confirmPassword')?.setErrors({ mismatch: true });
+        const errors = { ...(confirmControl?.errors ?? {}), mismatch: true };
+        confirmControl?.setErrors(errors);
         return { mismatch: true };
+      }
+
+      // Limpa só o mismatch quando as senhas voltam a coincidir, sem apagar outros erros (ex: required).
+      if (confirmControl?.errors?.['mismatch']) {
+        const { mismatch: _, ...rest } = confirmControl.errors;
+        confirmControl.setErrors(Object.keys(rest).length > 0 ? rest : null);
       }
 
       return null;
