@@ -5,7 +5,7 @@ import { Subscription } from 'rxjs';
 import { UserMenuComponent } from '../user-menu/user-menu';
 import { UserService, UserCredits } from '../../services/user-service';
 import { TranslatePipe } from '../../i18n/translate-pipe';
-import { I18nService } from '../../i18n/i18n-service';
+import { I18nService, Lang } from '../../i18n/i18n-service';
 import { AuthService } from '../../services/auth-service';
 import { environment } from '../../../environments/environment';
 
@@ -73,13 +73,12 @@ export class HeaderComponent implements OnInit, OnDestroy {
     this.menuToggle.emit();
   }
 
-  /** Idioma que o botão oferece (o oposto do atual). */
-  get otherLang(): string {
-    return this.i18n.lang === 'en' ? 'PT' : 'EN';
+  get currentLang(): Lang {
+    return this.i18n.lang;
   }
 
-  toggleLang(): void {
-    this.i18n.toggle();
+  setLang(lang: Lang): void {
+    this.i18n.setLang(lang);
   }
 
   get userInitial(): string {

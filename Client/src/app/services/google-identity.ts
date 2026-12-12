@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { I18nService } from '../i18n/i18n-service';
 
 interface GoogleConfig {
   enabled: boolean;
@@ -23,7 +24,7 @@ export class GoogleIdentityService {
   private config?: GoogleConfig;
   private scriptPromise?: Promise<void>;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private i18n: I18nService) {}
 
   async getConfig(): Promise<GoogleConfig> {
     if (!this.config) {
@@ -68,7 +69,7 @@ export class GoogleIdentityService {
       size: 'large',
       text: 'continue_with',
       shape: 'rectangular',
-      locale: 'pt-BR',
+      locale: this.i18n.lang === 'en' ? 'en' : 'pt-BR',
       width: host.clientWidth || 320,
     });
 
