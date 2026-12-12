@@ -16,6 +16,7 @@ import { UserService } from '../../services/user-service';
 import { SearchStateService } from '../../services/search-state';
 import { TranslatePipe } from '../../i18n/translate-pipe';
 import { PluralPipe } from '../../i18n/plural-pipe';
+import { I18nService } from '../../i18n/i18n-service';
 import { CoffeeModalComponent } from '../../pix/coffee-modal';
 import { formatBrl } from '../../utils/format-price';
 import { environment } from '../../../environments/environment';
@@ -134,6 +135,7 @@ export class ResultsPage implements OnInit, OnDestroy {
     private cartService: CartService,
     private userService: UserService,
     private state: SearchStateService,
+    private i18n: I18nService,
   ) {}
 
   ngOnInit(): void {
@@ -661,6 +663,10 @@ export class ResultsPage implements OnInit, OnDestroy {
 
   formatPrice(value: number | null | undefined): string {
     return formatBrl(value);
+  }
+
+  formatRank(rank: number): string {
+    return this.i18n.lang === 'en' ? `#${rank}` : `${rank}º`;
   }
 
   formatMs(ms: number): string {

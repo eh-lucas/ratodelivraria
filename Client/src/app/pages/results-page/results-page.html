@@ -7,7 +7,9 @@
       </svg> {{ 'Nova busca' | t }} </button>
 
     <div class="summary-query">
-      <span class="summary-label">{{ isMultiBook ? books.length + ' livros' : 'ISBN' }}</span>
+      <span class="summary-label">
+        @if (isMultiBook) { {{ books.length }} {{ 'livro|livros' | tp:books.length }} } @else { ISBN }
+      </span>
       <span class="summary-isbns" [title]="searchLabel">{{ searchLabel }}</span>
     </div>
 
@@ -246,7 +248,7 @@
                        barata, a posição real vai junto: destaque não pode virar
                        promessa de preço. -->
                   @if (o.isAmazon && !isBest(o) && o.priceRank > 0) {
-                    <span class="badge rank">{{ o.priceRank }}º {{ 'em preço' | t }} · {{ formatPrice(o.overBest) }} {{ 'a mais' | t }}</span>
+                    <span class="badge rank">{{ formatRank(o.priceRank) }} {{ 'em preço' | t }} · {{ formatPrice(o.overBest) }} {{ 'a mais' | t }}</span>
                   }
                   @if (!o.hasAllBooks) {
                     <span class="badge partial">{{ o.booksFound }} {{ 'de' | t }} {{ o.totalBooks }} {{ 'livros' | t }}</span>
@@ -376,7 +378,7 @@
                             @case ('empty') { <span class="status empty">{{ '— sem resultado' | t }}</span> }
                             @case ('fail') {
                               <span class="status fail" [title]="q.errorMessage || ''">
-                                ✗ {{ q.errorType || 'falha' }}
+                                ✗ {{ q.errorType || ('falha' | t) }}
                               </span>
                             }
                           }

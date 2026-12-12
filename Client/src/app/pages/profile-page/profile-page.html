@@ -26,7 +26,7 @@
       <div class="cards-grid">
         <!-- User Info Card -->
         <div class="card">
-          <h2>{{ 'Informacoes do Usuario' | t }}</h2>
+          <h2>{{ 'Informações do Usuário' | t }}</h2>
           <div class="info-list">
             <div class="info-row">
               <span class="label">{{ 'Nome:' | t }}</span>
@@ -69,7 +69,7 @@
       <!-- Credit History -->
       @if (creditsEnabled) {
       <div class="history-card">
-        <h2>{{ 'Historico de Creditos' | t }}</h2>
+        <h2>{{ 'Histórico de Créditos' | t }}</h2>
 
         @if (historyLoading) {
           <div class="loading-container">
@@ -78,7 +78,7 @@
         }
 
         @if (!historyLoading && creditHistory.length === 0) {
-          <p class="empty-history">{{ 'Nenhuma transacao encontrada.' | t }}</p>
+          <p class="empty-history">{{ 'Nenhuma transação encontrada.' | t }}</p>
         }
 
         @if (!historyLoading && creditHistory.length > 0) {
@@ -88,7 +88,7 @@
                 <tr>
                   <th>{{ 'Data' | t }}</th>
                   <th>{{ 'Tipo' | t }}</th>
-                  <th>{{ 'Descricao' | t }}</th>
+                  <th>{{ 'Descrição' | t }}</th>
                   <th>{{ 'Valor' | t }}</th>
                   <th>{{ 'Saldo' | t }}</th>
                 </tr>

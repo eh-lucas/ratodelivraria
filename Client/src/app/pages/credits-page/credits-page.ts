@@ -41,7 +41,7 @@ export class CreditsPage implements OnInit {
       },
       error: (err) => {
         console.error('Erro ao carregar pacotes:', err);
-        this.error = 'Nao foi possivel carregar os pacotes de creditos.';
+        this.error = 'Não foi possível carregar os pacotes de créditos.';
         this.loading = false;
       }
     });
@@ -76,7 +76,7 @@ export class CreditsPage implements OnInit {
     this.userService.purchaseCredits({ packageId: pkg.id, paymentId: mockPaymentId }).subscribe({
       next: (result) => {
         if (result.success) {
-          this.successMessage = `Compra realizada com sucesso! +${result.amount} creditos adicionados.`;
+          this.successMessage = `Compra realizada com sucesso! +${result.amount} créditos adicionados.`;
           // Atualiza o saldo local
           if (this.userCredits) {
             this.userCredits.availableCredits = result.newBalance;

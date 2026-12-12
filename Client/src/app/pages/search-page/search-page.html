@@ -75,7 +75,7 @@
   </form>
 
   @if (suggestionError) {
-    <p class="hint warn">{{ suggestionError }}</p>
+    <p class="hint warn">{{ suggestionError | t }}</p>
   }
 
   @if (!isbnLooksValid) {
@@ -99,7 +99,7 @@
               <span class="qty-value">{{ b.quantity }}</span>
               <button type="button" (click)="changeQuantity(b.isbn, 1)" [aria-label]="'Aumentar quantidade' | t">+</button>
             </div>
-            <button type="button" class="book-remove" (click)="removeBook(b.isbn)" [attr.aria-label]="'Remover ' + b.isbn">×</button>
+            <button type="button" class="book-remove" (click)="removeBook(b.isbn)" [attr.aria-label]="('Remover' | t) + ' ' + b.isbn">×</button>
           </li>
         }
       </ul>
@@ -159,7 +159,7 @@
   <!-- Ação -->
   <div class="actions">
     <button type="button" class="btn-search" (click)="search()" [disabled]="!canSearch">
-      Pesquisar
+      {{ 'Pesquisar' | t }}
       @if (books.length > 0) {
         <span class="btn-badge">{{ books.length }}</span>
       }

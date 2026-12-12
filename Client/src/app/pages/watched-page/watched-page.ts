@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { WatchedService, WatchedBook, WatchRule } from '../../services/watched-service';
 import { TranslatePipe } from '../../i18n/translate-pipe';
+import { I18nService } from '../../i18n/i18n-service';
 import { AuthRequiredComponent } from '../../components/auth-required/auth-required';
 import { AuthService } from '../../services/auth-service';
 import { formatBrl } from '../../utils/format-price';
@@ -40,7 +41,7 @@ export class WatchedPage implements OnInit, OnDestroy {
 
   private sub?: Subscription;
 
-  constructor(private service: WatchedService, private auth: AuthService) {}
+  constructor(private service: WatchedService, private auth: AuthService, private i18n: I18nService) {}
 
   ngOnInit(): void {
     this.isAuthenticated = this.auth.isAuthenticated();
@@ -117,7 +118,10 @@ export class WatchedPage implements OnInit, OnDestroy {
   }
 
   remove(item: WatchedBook): void {
-    if (!confirm(`Remover "${item.title}" da lista de observados?`)) return;
+    const prompt = this.i18n.lang === 'en'
+      ? `Remove "${item.title}" from your watched list?`
+      : `Remover "${item.title}" da lista de observados?`;
+    if (!confirm(prompt)) return;
     this.loadError = '';
     this.service.remove(item.id).subscribe({
       error: () => {
@@ -136,7 +140,10 @@ export class WatchedPage implements OnInit, OnDestroy {
   }
 
   ruleLabel(w: WatchedBook): string {
-    return WatchedService.ruleLabel(w);
+    if (w.rule === WatchRule.TargetPrice) {
+      return `${this.i18n.t('alvo')} ${formatBrl(w.targetPrice ?? 0)}`;
+    }
+    return `${this.i18n.t('queda de')} ${w.dropPercent}%`;
   }
 
   formatPrice(v?: number | null): string {

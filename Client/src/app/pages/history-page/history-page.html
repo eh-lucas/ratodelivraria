@@ -36,7 +36,7 @@
               <td>{{ t.startedAt | date:'dd/MM/yyyy HH:mm' }}</td>
               <td>
                 <span class="tag" [class.tag-cart]="parsed.type === 'cart'" [class.tag-single]="parsed.type === 'single'">
-                  {{ parsed.type === 'cart' ? 'Carrinho' : parsed.type === 'single' ? 'Unitária' : 'Outro' }}
+                  {{ (parsed.type === 'cart' ? 'Carrinho' : parsed.type === 'single' ? 'Unitária' : 'Outro') | t }}
                 </span>
               </td>
               <td class="ellipsis">{{ parsed.description }}</td>
@@ -72,7 +72,7 @@
           <h2 class="modal-title">{{ 'Detalhes da consulta' | t }}</h2>
           <div class="meta">
             <div><span>{{ 'Data' | t }}</span><strong>{{ detail.startedAt | date:'dd/MM/yyyy HH:mm:ss' }}</strong></div>
-            <div><span>{{ 'Tipo' | t }}</span><strong>{{ dParsed.type === 'cart' ? 'Carrinho' : dParsed.type === 'single' ? 'Unitária' : '—' }}</strong></div>
+            <div><span>{{ 'Tipo' | t }}</span><strong>{{ (dParsed.type === 'cart' ? 'Carrinho' : dParsed.type === 'single' ? 'Unitária' : '—') | t }}</strong></div>
             <div><span>{{ 'Consulta' | t }}</span><strong>{{ dParsed.description }}</strong></div>
             <div><span>{{ 'Sites consultados' | t }}</span><strong>{{ detail.totalProvidersQueried }}</strong></div>
             <div><span>{{ 'Com sucesso' | t }}</span><strong>{{ detail.successfulQueries }}</strong></div>
