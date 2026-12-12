@@ -9,6 +9,7 @@ import { RankingService, PopularBook } from '../../services/ranking-service';
 import { SearchStateService } from '../../services/search-state';
 import { TranslatePipe } from '../../i18n/translate-pipe';
 import { PluralPipe } from '../../i18n/plural-pipe';
+import { formatBrl } from '../../utils/format-price';
 
 const RECENT_KEY = 'sherlock.search.recent';
 const MAX_RECENT = 5;
@@ -320,7 +321,7 @@ export class SearchPage implements OnInit, OnDestroy {
 
   formatarPreco(valor: number | null): string {
     if (valor == null || valor <= 0) return '';
-    return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    return formatBrl(valor, '');
   }
 
   useRecent(r: RecentSearch): void {

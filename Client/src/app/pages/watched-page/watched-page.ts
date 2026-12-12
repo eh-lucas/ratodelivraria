@@ -6,6 +6,7 @@ import { WatchedService, WatchedBook, WatchRule } from '../../services/watched-s
 import { TranslatePipe } from '../../i18n/translate-pipe';
 import { AuthRequiredComponent } from '../../components/auth-required/auth-required';
 import { AuthService } from '../../services/auth-service';
+import { formatBrl } from '../../utils/format-price';
 
 @Component({
   selector: 'app-watched-page',
@@ -139,7 +140,7 @@ export class WatchedPage implements OnInit, OnDestroy {
   }
 
   formatPrice(v?: number | null): string {
-    return v == null ? '—' : `R$ ${v.toFixed(2)}`;
+    return formatBrl(v);
   }
 
   /**

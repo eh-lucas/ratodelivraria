@@ -17,6 +17,7 @@ import { SearchStateService } from '../../services/search-state';
 import { TranslatePipe } from '../../i18n/translate-pipe';
 import { PluralPipe } from '../../i18n/plural-pipe';
 import { CoffeeModalComponent } from '../../pix/coffee-modal';
+import { formatBrl } from '../../utils/format-price';
 
 /** Oferta consolidada de um site: o carrinho inteiro naquela loja. */
 interface Offer {
@@ -657,8 +658,7 @@ export class ResultsPage implements OnInit, OnDestroy {
   // ===== Helpers =====
 
   formatPrice(value: number | null | undefined): string {
-    if (value == null) return '—';
-    return `R$ ${value.toFixed(2)}`;
+    return formatBrl(value);
   }
 
   formatMs(ms: number): string {

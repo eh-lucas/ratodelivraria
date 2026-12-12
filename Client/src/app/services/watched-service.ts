@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { formatBrl } from '../utils/format-price';
 
 /**
  * Em relação a quê a queda é medida. Espelha o enum `WatchRule` do backend, e os
@@ -114,7 +115,7 @@ export class WatchedService {
 
   static ruleLabel(w: WatchedBook): string {
     return w.rule === WatchRule.TargetPrice
-      ? `alvo R$ ${(w.targetPrice ?? 0).toFixed(2)}`
+      ? `alvo ${formatBrl(w.targetPrice ?? 0)}`
       : `queda de ${w.dropPercent}%`;
   }
 }

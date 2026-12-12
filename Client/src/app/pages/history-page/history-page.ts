@@ -8,6 +8,7 @@ import {
   TransactionHistory,
   TransactionDetail,
 } from '../../services/transaction-service';
+import { formatBrl } from '../../utils/format-price';
 
 interface ParsedInput {
   type: 'cart' | 'single' | 'unknown';
@@ -105,7 +106,6 @@ export class HistoryPage implements OnInit {
   }
 
   formatPrice(price?: number): string {
-    if (price == null) return '—';
-    return `R$ ${price.toFixed(2)}`;
+    return formatBrl(price);
   }
 }
