@@ -1,6 +1,7 @@
 import { Component, HostListener, OnInit } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { TranslatePipe } from '../../i18n/translate-pipe';
+import { PluralPipe } from '../../i18n/plural-pipe';
 import { AuthRequiredComponent } from '../../components/auth-required/auth-required';
 import { AuthService } from '../../services/auth-service';
 import {
@@ -20,7 +21,7 @@ interface ParsedInput {
 @Component({
   selector: 'app-history-page',
   standalone: true,
-  imports: [TranslatePipe, CommonModule, DatePipe, AuthRequiredComponent],
+  imports: [TranslatePipe, PluralPipe, CommonModule, DatePipe, AuthRequiredComponent],
   templateUrl: './history-page.html',
   styleUrl: './history-page.scss',
 })
