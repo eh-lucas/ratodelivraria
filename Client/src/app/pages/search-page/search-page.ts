@@ -1,8 +1,8 @@
-import { Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
+import { Subject, Subscription, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
 import { CartService, CartBookItem, ProviderOption } from '../../services/cart-service';
 import { CatalogService, CatalogSuggestion } from '../../services/catalog-service';
 import { RankingService, PopularBook } from '../../services/ranking-service';
@@ -25,7 +25,7 @@ interface RecentSearch {
   templateUrl: './search-page.html',
   styleUrl: './search-page.scss',
 })
-export class SearchPage implements OnInit {
+export class SearchPage implements OnInit, OnDestroy {
   // Livros a consultar
   books: CartBookItem[] = [];
   newIsbn = '';
@@ -49,8 +49,10 @@ export class SearchPage implements OnInit {
   resolvingSuggestionId: number | null = null;
   suggestionError = '';
   private readonly nameQuery$ = new Subject<string>();
+  private nameQuerySub?: Subscription;
 
   @ViewChild('providersBox') providersBox?: ElementRef;
+  @ViewChild('isbnForm') isbnForm?: ElementRef;
   @ViewChild('isbnInput') isbnInput?: ElementRef<HTMLInputElement>;
 
   constructor(
@@ -65,7 +67,7 @@ export class SearchPage implements OnInit {
     this.loadRecent();
 
     // Autocomplete por nome: espera o usuário parar de digitar antes de consultar
-    this.nameQuery$
+    this.nameQuerySub = this.nameQuery$
       .pipe(
         debounceTime(250),
         distinctUntilChanged(),
@@ -92,6 +94,10 @@ export class SearchPage implements OnInit {
         this.providersLoading = false;
       },
     });
+  }
+
+  ngOnDestroy(): void {
+    this.nameQuerySub?.unsubscribe();
   }
 
   // ===== Livros =====
@@ -243,6 +249,15 @@ export class SearchPage implements OnInit {
     if (this.providersOpen && this.providersBox && !this.providersBox.nativeElement.contains(e.target)) {
       this.providersOpen = false;
     }
+    if (this.suggestionsOpen && this.isbnForm && !this.isbnForm.nativeElement.contains(e.target)) {
+      this.closeSuggestions();
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.closeSuggestions();
+    this.providersOpen = false;
   }
 
   // ===== Custo e disparo =====
