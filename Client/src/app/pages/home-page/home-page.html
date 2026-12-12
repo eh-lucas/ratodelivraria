@@ -8,7 +8,13 @@
 
     <h1 class="hero-title">
       {{ 'Compare o preço do mesmo livro em' | t }}
-      <strong>{{ 'mais de' | t }} {{ providerCountRounded }} {{ 'livrarias' | t }}</strong>
+      <strong>
+        @if (providerCountRounded > 0) {
+          {{ 'mais de' | t }} {{ providerCountRounded }} {{ 'livrarias' | t }}
+        } @else {
+          {{ 'dezenas de livrarias' | t }}
+        }
+      </strong>
       {{ 'de uma vez' | t }}
     </h1>
 
