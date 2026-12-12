@@ -1,7 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import {
   CartService,
   CartBookItem,
@@ -78,7 +79,10 @@ type SortKey = 'price' | 'price-desc';
   templateUrl: './results-page.html',
   styleUrl: './results-page.scss',
 })
-export class ResultsPage implements OnInit {
+export class ResultsPage implements OnInit, OnDestroy {
+  private routeSub?: Subscription;
+  private searchSub?: Subscription;
+
   /** Lojas já consultadas nesta busca e total esperado. */
   searchedCount = 0;
   searchTotal = 0;
@@ -130,7 +134,7 @@ export class ResultsPage implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.route.queryParamMap.subscribe(params => {
+    this.routeSub = this.route.queryParamMap.subscribe(params => {
       const raw = params.getAll('isbn');
       this.books = this.parseBooks(raw);
 
@@ -141,6 +145,11 @@ export class ResultsPage implements OnInit {
 
       this.resolveProvidersAndRun();
     });
+  }
+
+  ngOnDestroy(): void {
+    this.routeSub?.unsubscribe();
+    this.searchSub?.unsubscribe();
   }
 
   /** `9788594090782*2` → { isbn, quantity: 2 } */
@@ -210,7 +219,9 @@ export class ResultsPage implements OnInit {
     this.searchedCount = 0;
     this.searchTotal = this.providerUrls.length;
 
-    this.cartService
+    // Cancela qualquer polling anterior antes de iniciar outra consulta.
+    this.searchSub?.unsubscribe();
+    this.searchSub = this.cartService
       .optimizeCartWithProgress({
         books: this.books,
         strategy: OptimizationStrategy.LowestTotal,
@@ -354,10 +365,13 @@ export class ResultsPage implements OnInit {
    * o destaque viraria uma promessa falsa de "segunda mais barata".
    */
   private rankOffers(): void {
-    const ordenadas = [...this.allOffers]
-      .filter(o => o.total > 0)
-      .sort((a, b) => a.total - b.total);
+    // Só compara entre si ofertas do mesmo nível: num carrinho de vários livros,
+    // loja parcial não compete em preço com loja que tem o carrinho inteiro.
+    const validas = this.allOffers.filter(o => o.total > 0);
+    const completas = validas.filter(o => o.hasAllBooks);
+    const base = completas.length > 0 ? completas : validas;
 
+    const ordenadas = [...base].sort((a, b) => a.total - b.total);
     const menor = ordenadas[0]?.total ?? 0;
 
     ordenadas.forEach((o, i) => {
@@ -427,7 +441,7 @@ export class ResultsPage implements OnInit {
       }
     });
 
-    return this.pinAmazon(ordenada);
+    return this.sortKey === 'price' ? this.pinAmazon(ordenada) : ordenada;
   }
 
   get bestOffer(): Offer | null {
