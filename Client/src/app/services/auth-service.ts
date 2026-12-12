@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, map, tap } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, map, tap } from 'rxjs';
 import { Router } from '@angular/router';
 import { JwtHelperService } from '@auth0/angular-jwt';
 import { environment } from '../../environments/environment';
@@ -31,10 +31,15 @@ export class AuthService {
   /** Verdadeiro enquanto uma renovação está em voo. Lido pelo interceptor. */
   renovando = false;
 
-  private tokenRenovado = new BehaviorSubject<string | null>(null);
+  private tokenRenovado = new Subject<string | null>();
   readonly tokenRenovado$ = this.tokenRenovado.asObservable();
 
-  constructor(private http: HttpClient, private router: Router) { }
+  private authState = new BehaviorSubject<boolean>(false);
+  readonly isAuthenticated$ = this.authState.asObservable();
+
+  constructor(private http: HttpClient, private router: Router) {
+    this.authState.next(this.isAuthenticated());
+  }
 
   login(email: string, password: string): Observable<any> {
     // `withCredentials` é o que faz o cookie de sessão viajar. Em produção front
@@ -63,7 +68,6 @@ export class AuthService {
    */
   refresh(): Observable<string> {
     this.renovando = true;
-    this.tokenRenovado.next(null);
 
     return this.http
       .post<{ token: string }>(`${this.apiUrl}/auth/refresh`, {}, { withCredentials: true })
@@ -78,6 +82,8 @@ export class AuthService {
           error: () => {
             this.renovando = false;
             this.encerrarSessaoLocal();
+            // Avisa quem estava esperando na fila do interceptor para não ficar pendurado.
+            this.tokenRenovado.next(null);
           },
         }),
       );
@@ -106,6 +112,7 @@ export class AuthService {
     this.renovando = false;
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(SESSION_FLAG);
+    this.authState.next(false);
   }
 
   temSessaoLonga(): boolean {
@@ -124,6 +131,7 @@ export class AuthService {
 
   private marcarSessao(): void {
     localStorage.setItem(SESSION_FLAG, '1');
+    this.authState.next(true);
   }
 
   /**

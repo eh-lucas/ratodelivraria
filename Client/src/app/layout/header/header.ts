@@ -23,6 +23,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
   userMenuOpen = false;
 
   private creditsSub?: Subscription;
+  private authSub?: Subscription;
 
   isAuthenticated = false;
 
@@ -35,23 +36,28 @@ export class HeaderComponent implements OnInit, OnDestroy {
   constructor(private userService: UserService, private i18n: I18nService, private auth: AuthService) {}
 
   ngOnInit(): void {
-    this.isAuthenticated = this.auth.isAuthenticated();
-
-    // Visitante sem sessão não tem saldo nem perfil: buscar isso só renderia um
-    // 401 por carregamento de página, em toda página do site.
-    // Segue buscando mesmo com a cobrança desligada: é essa chamada que traz o
-    // username, de onde sai a inicial do avatar.
-    if (!this.isAuthenticated) return;
-
-    // Dispara fetch inicial e assina o stream global de créditos
-    this.userService.getCurrentUser().subscribe();
     this.creditsSub = this.userService.credits$.subscribe(c => {
       this.userCredits = c;
+    });
+
+    this.authSub = this.auth.isAuthenticated$.subscribe(autenticado => {
+      this.isAuthenticated = autenticado;
+
+      // Visitante sem sessão não tem saldo nem perfil: buscar isso só renderia um
+      // 401 por carregamento de página, em toda página do site.
+      // Segue buscando mesmo com a cobrança desligada: é essa chamada que traz o
+      // username, de onde sai a inicial do avatar.
+      if (autenticado) {
+        this.userService.getCurrentUser().subscribe({ error: () => {} });
+      } else {
+        this.userCredits = null;
+      }
     });
   }
 
   ngOnDestroy(): void {
     this.creditsSub?.unsubscribe();
+    this.authSub?.unsubscribe();
   }
 
   toggleUserMenu(event: MouseEvent): void {

@@ -1,6 +1,6 @@
 import { HttpErrorResponse, HttpInterceptorFn, HttpRequest, HttpHandlerFn, HttpEvent } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { Observable, catchError, filter, switchMap, take, throwError } from 'rxjs';
+import { Observable, catchError, switchMap, take, throwError } from 'rxjs';
 import { AuthService } from '../services/auth-service';
 
 /**
@@ -57,9 +57,11 @@ function renovarERepetir(
 ): Observable<HttpEvent<unknown>> {
   if (auth.renovando) {
     return auth.tokenRenovado$.pipe(
-      filter((t): t is string => t !== null),
       take(1),
-      switchMap(novo => next(req.clone({ setHeaders: { Authorization: `Bearer ${novo}` } }))),
+      switchMap(novo => {
+        if (!novo) return throwError(() => erroOriginal);
+        return next(req.clone({ setHeaders: { Authorization: `Bearer ${novo}` } }));
+      }),
     );
   }
 

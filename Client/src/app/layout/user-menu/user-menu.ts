@@ -1,6 +1,6 @@
 import { Component, ElementRef, EventEmitter, HostListener, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth-service';
 import { UserService } from '../../services/user-service';
 import { WatchedService } from '../../services/watched-service';
@@ -34,7 +34,6 @@ export class UserMenuComponent {
     private authService: AuthService,
     private userService: UserService,
     private watchedService: WatchedService,
-    private router: Router,
   ) {}
 
   // Fecha o dropdown ao clicar fora dele
@@ -56,12 +55,11 @@ export class UserMenuComponent {
   }
 
   logout(): void {
-    this.authService.logout();
     this.userService.clearUserData();
     // A lista de observados fica em memória no serviço. Sem limpar, quem entra
     // em seguida na mesma aba vê por um instante os livros de quem saiu.
     this.watchedService.clear();
     this.close.emit();
-    this.router.navigate(['/login']);
+    this.authService.logout();
   }
 }
