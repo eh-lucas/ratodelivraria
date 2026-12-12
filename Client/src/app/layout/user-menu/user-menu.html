@@ -4,7 +4,7 @@
     <a routerLink="/register" class="menu-item" role="menuitem" (click)="onItemClick()">{{ 'Criar conta' | t }}</a>
   } @else {
     <a routerLink="/profile" class="menu-item" role="menuitem" (click)="onItemClick()">{{ 'Meu perfil' | t }}</a>
-    @if (!demoMode) {
+    @if (creditsEnabled) {
       <a routerLink="/credits" class="menu-item" role="menuitem" (click)="onItemClick()">{{ 'Comprar créditos' | t }}</a>
     }
     <div class="menu-sep"></div>

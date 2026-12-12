@@ -23,7 +23,9 @@
             <th>{{ 'Tipo' | t }}</th>
             <th>{{ 'Consulta' | t }}</th>
             <th class="num">{{ 'Sites' | t }}</th>
-            <th class="num">{{ 'Custo' | t }}</th>
+            @if (creditsEnabled) {
+              <th class="num">{{ 'Custo' | t }}</th>
+            }
             <th>{{ 'Status' | t }}</th>
           </tr>
         </thead>
@@ -39,7 +41,9 @@
               </td>
               <td class="ellipsis">{{ parsed.description }}</td>
               <td class="num">{{ t.totalProvidersQueried }}</td>
-              <td class="num">{{ t.costCredits }} cr</td>
+              @if (creditsEnabled) {
+                <td class="num">{{ t.costCredits }} {{ 'crédito|créditos' | tp:t.costCredits }}</td>
+              }
               <td>
                 @if (t.isSuccess) {
                   <span class="status success">✓</span>
@@ -73,7 +77,9 @@
             <div><span>{{ 'Sites consultados' | t }}</span><strong>{{ detail.totalProvidersQueried }}</strong></div>
             <div><span>{{ 'Com sucesso' | t }}</span><strong>{{ detail.successfulQueries }}</strong></div>
             <div><span>{{ 'Tempo' | t }}</span><strong>{{ (detail.executionTimeMs / 1000).toFixed(2) }}s</strong></div>
-            <div><span>{{ 'Custo' | t }}</span><strong>{{ detail.costCredits }} {{ 'créditos' | t }}</strong></div>
+            @if (creditsEnabled) {
+              <div><span>{{ 'Custo' | t }}</span><strong>{{ detail.costCredits }} {{ 'créditos' | t }}</strong></div>
+            }
           </div>
 
           @if (detail.bestPrice != null) {

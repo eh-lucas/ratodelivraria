@@ -164,11 +164,13 @@
         <span class="btn-badge">{{ books.length }}</span>
       }
     </button>
-    <span class="cost"> {{ 'Custo estimado:' | t }} <strong>{{ estimatedCredits }}</strong> {{ 'crédito|créditos' | tp:estimatedCredits }}
-      @if (books.length > 0 && selectedProviderUrls.length > 0) {
-        <span class="cost-detail">({{ books.length }} {{ 'livro|livros' | tp:books.length }} × {{ selectedProviderUrls.length }} {{ 'site|sites' | tp:selectedProviderUrls.length }})</span>
-      }
-    </span>
+    @if (creditsEnabled) {
+      <span class="cost"> {{ 'Custo estimado:' | t }} <strong>{{ estimatedCredits }}</strong> {{ 'crédito|créditos' | tp:estimatedCredits }}
+        @if (books.length > 0 && selectedProviderUrls.length > 0) {
+          <span class="cost-detail">({{ books.length }} {{ 'livro|livros' | tp:books.length }} × {{ selectedProviderUrls.length }} {{ 'site|sites' | tp:selectedProviderUrls.length }})</span>
+        }
+      </span>
+    }
   </div>
 
   <!-- Buscas recentes -->

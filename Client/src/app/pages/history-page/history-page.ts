@@ -9,6 +9,7 @@ import {
   TransactionDetail,
 } from '../../services/transaction-service';
 import { formatBrl } from '../../utils/format-price';
+import { environment } from '../../../environments/environment';
 
 interface ParsedInput {
   type: 'cart' | 'single' | 'unknown';
@@ -24,6 +25,7 @@ interface ParsedInput {
   styleUrl: './history-page.scss',
 })
 export class HistoryPage implements OnInit {
+  readonly creditsEnabled = environment.creditsEnabled;
   transactions: TransactionHistory[] = [];
   isLoading = false;
   errorMessage = '';

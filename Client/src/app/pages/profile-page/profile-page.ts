@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { UserService, UserCredits, CreditTransaction, PagedResult } from '../../services/user-service';
 import { TranslatePipe } from '../../i18n/translate-pipe';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-profile-page',
@@ -12,6 +13,7 @@ import { TranslatePipe } from '../../i18n/translate-pipe';
   styleUrl: './profile-page.scss'
 })
 export class ProfilePage implements OnInit {
+  readonly creditsEnabled = environment.creditsEnabled;
   userCredits: UserCredits | null = null;
   creditHistory: CreditTransaction[] = [];
   loading = true;
@@ -31,7 +33,9 @@ export class ProfilePage implements OnInit {
 
   ngOnInit(): void {
     this.loadUserData();
-    this.loadCreditHistory();
+    if (this.creditsEnabled) {
+      this.loadCreditHistory();
+    }
   }
 
   loadUserData(): void {

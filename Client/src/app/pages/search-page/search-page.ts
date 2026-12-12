@@ -10,6 +10,7 @@ import { SearchStateService } from '../../services/search-state';
 import { TranslatePipe } from '../../i18n/translate-pipe';
 import { PluralPipe } from '../../i18n/plural-pipe';
 import { formatBrl } from '../../utils/format-price';
+import { environment } from '../../../environments/environment';
 
 const RECENT_KEY = 'sherlock.search.recent';
 const MAX_RECENT = 5;
@@ -27,6 +28,8 @@ interface RecentSearch {
   styleUrl: './search-page.scss',
 })
 export class SearchPage implements OnInit, OnDestroy {
+  readonly creditsEnabled = environment.creditsEnabled;
+
   // Livros a consultar
   books: CartBookItem[] = [];
   newIsbn = '';

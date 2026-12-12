@@ -168,13 +168,18 @@
             <li><span>{{ 'Falharam' | t }}</span><strong>{{ failedCount }}</strong></li>
             <li><span>{{ 'Tempo total' | t }}</span><strong>{{ (result.executionTimeMs / 1000).toFixed(1) }}s</strong></li>
             <li><span>{{ 'Resposta média' | t }}</span><strong>{{ formatMs(avgResponseMs) }}</strong></li>
-            <li><span>{{ 'Créditos' | t }}</span><strong>{{ result.creditsUsed }}</strong></li>
+            @if (creditsEnabled) {
+              <li><span>{{ 'Créditos' | t }}</span><strong>{{ result.creditsUsed }}</strong></li>
+            }
             @if (cachedQueries > 0) {
               <li><span>{{ 'Do cache' | t }}</span><strong>{{ cachedQueries }}</strong></li>
             }
           </ul>
           <button type="button" class="btn-ghost small" (click)="refresh()">
-            {{ 'Refazer busca' | t }} ({{ totalQueried * books.length }} {{ 'créditos' | t }})
+            {{ 'Refazer busca' | t }}
+            @if (creditsEnabled) {
+              ({{ totalQueried * books.length }} {{ 'créditos' | t }})
+            }
           </button>
           @if (fromCachedSnapshot) {
             <p class="meta-note">{{ 'Resultado desta sessão, sem custo adicional.' | t }}</p>

@@ -17,8 +17,7 @@ import { TranslatePipe } from '../../i18n/translate-pipe';
 export class UserMenuComponent {
   @Output() close = new EventEmitter<void>();
 
-  // Em modo demo não há compra de créditos por usuário — esconde esse item.
-  readonly demoMode = environment.demoMode;
+  readonly creditsEnabled = environment.creditsEnabled;
 
   /**
    * O menu agora atende os dois estados. Antes, "Sair" só aparecia fora do modo

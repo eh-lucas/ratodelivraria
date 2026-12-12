@@ -18,6 +18,7 @@ import { TranslatePipe } from '../../i18n/translate-pipe';
 import { PluralPipe } from '../../i18n/plural-pipe';
 import { CoffeeModalComponent } from '../../pix/coffee-modal';
 import { formatBrl } from '../../utils/format-price';
+import { environment } from '../../../environments/environment';
 
 /** Oferta consolidada de um site: o carrinho inteiro naquela loja. */
 interface Offer {
@@ -81,6 +82,7 @@ type SortKey = 'price' | 'price-desc';
   styleUrl: './results-page.scss',
 })
 export class ResultsPage implements OnInit, OnDestroy {
+  readonly creditsEnabled = environment.creditsEnabled;
   private routeSub?: Subscription;
   private searchSub?: Subscription;
 
