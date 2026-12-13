@@ -9,7 +9,7 @@
         @for (livro of popular; track livro.isbn; let i = $index) {
           <li>
             <button type="button" class="popular-item" (click)="buscarPopular(livro)">
-              <span class="popular-pos">{{ i + 1 }}</span>
+              <span class="popular-pos" [class.top]="i < 3">{{ i + 1 }}</span>
               <span class="popular-info">
                 <span class="popular-name">{{ livro.title }}</span>
                 <span class="popular-meta">
@@ -93,7 +93,14 @@
       <ul class="book-list">
         @for (b of books; track b.isbn) {
           <li class="book-row">
-            <span class="book-isbn">{{ b.isbn }}</span>
+            <div class="book-info">
+              @if (b.title) {
+                <span class="book-title">{{ b.title }}</span>
+                <span class="book-isbn sub">{{ b.isbn }}</span>
+              } @else {
+                <span class="book-isbn">{{ b.isbn }}</span>
+              }
+            </div>
             <div class="qty">
               <button type="button" (click)="changeQuantity(b.isbn, -1)" [disabled]="b.quantity <= 1" [aria-label]="'Diminuir quantidade' | t">−</button>
               <span class="qty-value">{{ b.quantity }}</span>

@@ -20,6 +20,10 @@ interface RecentSearch {
   at: number;
 }
 
+interface SearchBookItem extends CartBookItem {
+  title?: string;
+}
+
 @Component({
   selector: 'search-page',
   standalone: true,
@@ -31,7 +35,7 @@ export class SearchPage implements OnInit, OnDestroy {
   readonly creditsEnabled = environment.creditsEnabled;
 
   // Livros a consultar
-  books: CartBookItem[] = [];
+  books: SearchBookItem[] = [];
   newIsbn = '';
 
   // Sites disponíveis e selecionados
@@ -154,7 +158,7 @@ export class SearchPage implements OnInit, OnDestroy {
     this.suggestionError = '';
 
     if (suggestion.isbn) {
-      this.addIsbn(suggestion.isbn);
+      this.addIsbn(suggestion.isbn, suggestion.title);
       return;
     }
 
@@ -163,16 +167,19 @@ export class SearchPage implements OnInit, OnDestroy {
       this.resolvingSuggestionId = null;
 
       if (result.found && result.isbn) {
-        this.addIsbn(result.isbn);
+        this.addIsbn(result.isbn, result.title || suggestion.title);
       } else {
         this.suggestionError = result.error || 'Não foi possível identificar o ISBN deste título.';
       }
     });
   }
 
-  private addIsbn(isbn: string): void {
-    if (!this.books.some(b => b.isbn === isbn)) {
-      this.books.push({ isbn, quantity: 1 });
+  private addIsbn(isbn: string, title?: string): void {
+    const existing = this.books.find(b => b.isbn === isbn);
+    if (!existing) {
+      this.books.push({ isbn, quantity: 1, title });
+    } else if (title && !existing.title) {
+      existing.title = title;
     }
 
     this.newIsbn = '';
@@ -273,10 +280,21 @@ export class SearchPage implements OnInit, OnDestroy {
   }
 
   get canSearch(): boolean {
-    return this.books.length > 0 && this.selectedProviderUrls.length > 0;
+    if (this.selectedProviderUrls.length === 0) return false;
+    if (this.books.length > 0) return true;
+    // Permite pesquisar direto sem clicar "Adicionar" primeiro quando há um ISBN digitado
+    return !this.isSearchingByName && this.normalizeIsbn(this.newIsbn).length > 0;
   }
 
   search(): void {
+    if (this.books.length === 0 && !this.isSearchingByName) {
+      const pending = this.normalizeIsbn(this.newIsbn);
+      if (pending) {
+        this.books.push({ isbn: pending, quantity: 1 });
+        this.newIsbn = '';
+      }
+    }
+
     if (!this.canSearch) return;
 
     // A tela de resultado é quem dispara a consulta; aqui só passamos o contexto
