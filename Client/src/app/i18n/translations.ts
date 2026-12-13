@@ -360,4 +360,6 @@ export const EN: Record<string, string> = {
   'Observar estes livros': 'Watch these books',
   'Observando ✓': 'Watching ✓',
   'Não foi possível observar este livro agora.': 'Could not watch this book right now.',
+  'Livro ou ISBN': 'Book or ISBN',
+  'Não': 'No',
 };

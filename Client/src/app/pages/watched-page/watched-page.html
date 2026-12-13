@@ -19,9 +19,34 @@
     @if (showForm) {
       <form class="form-card" (ngSubmit)="submit()">
         <div class="form-row">
-          <div class="field">
-            <label for="watched-isbn">ISBN</label>
-            <input id="watched-isbn" type="text" [(ngModel)]="newIsbn" name="isbn" placeholder="ex: 9788535914849" autocomplete="off" />
+          <div class="field field-isbn" #isbnField>
+            <label for="watched-isbn">{{ 'Livro ou ISBN' | t }}</label>
+            <input
+              id="watched-isbn"
+              type="text"
+              [(ngModel)]="newIsbn"
+              (ngModelChange)="onIsbnInput()"
+              name="isbn"
+              [placeholder]="'Digite o nome do livro ou o ISBN' | t"
+              autocomplete="off"
+            />
+            @if (newTitle) {
+              <span class="selected-title">{{ newTitle }}</span>
+            }
+            @if (suggestionsOpen && suggestions.length > 0) {
+              <ul class="suggestions">
+                @for (s of suggestions; track s.id) {
+                  <li>
+                    <button type="button" class="suggestion-item" (click)="selectSuggestion(s)" [disabled]="resolvingSuggestionId !== null">
+                      <span class="suggestion-title">{{ s.title }}</span>
+                      @if (resolvingSuggestionId === s.id) {
+                        <span class="suggestion-status">{{ 'buscando ISBN...' | t }}</span>
+                      }
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
           </div>
 
           <div class="field">
@@ -71,7 +96,8 @@
     } @else if (items.length === 0 && !showForm) {
       <p class="placeholder-text">{{ 'Nenhum livro observado ainda.' | t }}</p>
     } @else if (items.length > 0) {
-      <div class="table-wrap">
+      <!-- Tabela (desktop) -->
+      <div class="table-wrap desktop-only">
         <table class="watched-table">
           <thead>
             <tr>
@@ -137,16 +163,86 @@
                 </td>
 
                 <td class="actions">
-                  <button type="button" class="btn-icon" (click)="togglePause(w)" [title]="(w.active ? 'Pausar' : 'Retomar') | t">
-                    {{ w.active ? '⏸' : '▶' }}
-                  </button>
-                  <button type="button" class="btn-icon danger" (click)="remove(w)" [title]="'Remover' | t">×</button>
+                  @if (confirmingRemoveId === w.id) {
+                    <span class="confirm-inline">
+                      <button type="button" class="btn-confirm-danger" (click)="confirmRemove(w)">{{ 'Remover' | t }}</button>
+                      <button type="button" class="btn-confirm-cancel" (click)="cancelRemove()">{{ 'Não' | t }}</button>
+                    </span>
+                  } @else {
+                    <button type="button" class="btn-icon" (click)="togglePause(w)" [title]="(w.active ? 'Pausar' : 'Retomar') | t">
+                      {{ w.active ? '⏸' : '▶' }}
+                    </button>
+                    <button type="button" class="btn-icon danger" (click)="askRemove(w)" [title]="'Remover' | t">×</button>
+                  }
                 </td>
               </tr>
             }
           </tbody>
         </table>
       </div>
+
+      <!-- Cards (mobile) -->
+      <ul class="watched-cards mobile-only">
+        @for (w of items; track w.id) {
+          <li class="w-card" [class.paused]="!w.active">
+            <div class="w-card-head">
+              @if (w.imageUrl) {
+                <img class="cover" [src]="w.imageUrl" alt="" loading="lazy" />
+              } @else {
+                <span class="cover cover-empty" aria-hidden="true">📘</span>
+              }
+              <div class="book-text">
+                <span class="book-title">{{ w.title }}</span>
+                @if (w.author) { <span class="book-author">{{ w.author }}</span> }
+                <span class="book-isbn">{{ w.isbn }}</span>
+              </div>
+              <span class="tag" [class.tag-active]="w.active" [class.tag-paused]="!w.active">
+                {{ (w.active ? 'Ativo' : 'Pausado') | t }}
+              </span>
+            </div>
+
+            <div class="w-card-metrics">
+              <div>
+                <span class="m-label">{{ 'Preço hoje' | t }}</span>
+                @if (w.lastProductUrl && w.lastPrice != null) {
+                  <a [href]="w.lastProductUrl" target="_blank" rel="noopener" class="m-val" [class.below]="isMelhorDoMes(w)">
+                    {{ formatPrice(w.lastPrice) }}
+                  </a>
+                } @else {
+                  <strong class="m-val" [class.below]="isMelhorDoMes(w)">{{ formatPrice(w.lastPrice) }}</strong>
+                }
+              </div>
+              <div>
+                <span class="m-label">{{ 'Melhor em 30 dias' | t }}</span>
+                <strong class="m-val">{{ formatPrice(w.lowestPrice30d) }}</strong>
+              </div>
+              <div>
+                <span class="m-label">{{ 'Avisar quando' | t }}</span>
+                <span class="m-val">{{ ruleLabel(w) }}</span>
+              </div>
+            </div>
+
+            <div class="w-card-foot">
+              <span class="w-card-date">
+                {{ w.lastCheckedAt ? (w.lastCheckedAt | date:'dd/MM HH:mm') : ('pendente' | t) }}
+              </span>
+              <div class="w-card-actions">
+                @if (confirmingRemoveId === w.id) {
+                  <button type="button" class="btn-confirm-danger" (click)="confirmRemove(w)">{{ 'Remover' | t }}</button>
+                  <button type="button" class="btn-confirm-cancel" (click)="cancelRemove()">{{ 'Não' | t }}</button>
+                } @else {
+                  <button type="button" class="btn-ghost small" (click)="togglePause(w)">
+                    {{ (w.active ? 'Pausar' : 'Retomar') | t }}
+                  </button>
+                  <button type="button" class="btn-ghost small danger-text" (click)="askRemove(w)">
+                    {{ 'Remover' | t }}
+                  </button>
+                }
+              </div>
+            </div>
+          </li>
+        }
+      </ul>
     }
   }
 </section>
