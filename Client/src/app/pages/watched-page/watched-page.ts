@@ -89,7 +89,12 @@ export class WatchedPage implements OnInit, OnDestroy {
     this.loading = true;
     this.loadError = '';
     this.service.load().subscribe({
-      next: () => (this.loading = false),
+      next: list => {
+        this.loading = false;
+        // Se ainda não há nenhum livro observado, já abre o formulário para a
+        // pessoa não ficar procurando onde adicionar.
+        if (list.length === 0) this.showForm = true;
+      },
       error: () => {
         this.loading = false;
         this.loadError = 'Não foi possível carregar sua lista. Tente novamente.';

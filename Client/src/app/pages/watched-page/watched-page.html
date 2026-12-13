@@ -94,7 +94,10 @@
     @if (loading && items.length === 0) {
       <p class="placeholder-text">{{ 'Carregando…' | t }}</p>
     } @else if (items.length === 0 && !showForm) {
-      <p class="placeholder-text">{{ 'Nenhum livro observado ainda.' | t }}</p>
+      <div class="empty-state">
+        <p class="placeholder-text">{{ 'Nenhum livro observado ainda.' | t }}</p>
+        <button type="button" class="btn-primary" (click)="openForm()">{{ '+ Adicionar livro' | t }}</button>
+      </div>
     } @else if (items.length > 0) {
       <!-- Tabela (desktop) -->
       <div class="table-wrap desktop-only">

@@ -362,4 +362,5 @@ export const EN: Record<string, string> = {
   'Não foi possível observar este livro agora.': 'Could not watch this book right now.',
   'Livro ou ISBN': 'Book or ISBN',
   'Não': 'No',
+  '+ Adicionar livro': '+ Add book',
 };
