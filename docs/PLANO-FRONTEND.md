@@ -50,11 +50,11 @@ Diagnóstico e plano de correção das inconsistências, bugs e melhorias do fro
 
 ---
 
-## Fase 3 — Remodelamento visual e melhorias de UX (próxima etapa)
+## Fase 3 — Remodelamento visual e melhorias de UX
 
-- [ ] Expandir `_tokens.scss` com tokens semânticos (`--success`, `--warning`, `--danger-soft`, sombras) e alinhar `profile-page` e `credits-page` ao design system.
-- [ ] **Home**: barra de busca direta no Hero e revisão dos cards de atalho.
-- [ ] **Busca**: exibir título do livro na lista de itens adicionados e fluxo de 1 clique para busca unitária.
-- [ ] **Resultados**: botão "Observar preço" direto nos resultados e destaque visual da melhor oferta.
-- [ ] **Observados**: autocomplete por nome do livro, confirmação sem `window.confirm` e layout em cards no mobile.
-- [ ] **Histórico**: destacar título do livro na tabela e botão "Buscar de novo" em cada item.
+- [x] Expandir `_tokens.scss` com tokens semânticos (`--success`, `--warning`, `--danger-soft`, sombras) e alinhar `profile-page` e `credits-page` ao design system.
+- [x] **Home**: barra de busca direta no Hero e revisão dos cards de atalho.
+- [x] **Busca**: exibir título do livro na lista de itens adicionados e fluxo de 1 clique para busca unitária.
+- [x] **Resultados**: botão "Observar preço" direto nos resultados e destaque visual da melhor oferta.
+- [x] **Observados**: autocomplete por nome do livro, confirmação sem `window.confirm` e layout em cards no mobile.
+- [x] **Histórico**: destacar título do livro na tabela e botão "Buscar de novo" em cada item.
