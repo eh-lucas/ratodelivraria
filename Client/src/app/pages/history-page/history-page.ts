@@ -1,5 +1,6 @@
 import { Component, HostListener, OnInit } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
+import { Router } from '@angular/router';
 import { TranslatePipe } from '../../i18n/translate-pipe';
 import { PluralPipe } from '../../i18n/plural-pipe';
 import { AuthRequiredComponent } from '../../components/auth-required/auth-required';
@@ -38,7 +39,7 @@ export class HistoryPage implements OnInit {
   /** Histórico é da pessoa. Sem sessão não há o que mostrar nem o que pedir. */
   isAuthenticated = false;
 
-  constructor(private service: TransactionService, private auth: AuthService) {}
+  constructor(private service: TransactionService, private auth: AuthService, private router: Router) {}
 
   ngOnInit(): void {
     this.isAuthenticated = this.auth.isAuthenticated();
@@ -87,6 +88,13 @@ export class HistoryPage implements OnInit {
   @HostListener('document:keydown.escape')
   onEscape(): void {
     if (this.detail || this.detailLoading) this.closeDetail();
+  }
+
+  searchAgain(parsed: ParsedInput, event?: MouseEvent): void {
+    event?.stopPropagation();
+    if (parsed.isbns.length === 0) return;
+    this.closeDetail();
+    this.router.navigate(['/resultado'], { queryParams: { isbn: parsed.isbns } });
   }
 
   // Diferencia carrinho de consulta unitária. Backend salva { isbn, isCart } por transação.

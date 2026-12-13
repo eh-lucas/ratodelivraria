@@ -22,11 +22,13 @@
             <th>{{ 'Data' | t }}</th>
             <th>{{ 'Tipo' | t }}</th>
             <th>{{ 'Consulta' | t }}</th>
+            <th class="num">{{ 'Menor preço' | t }}</th>
             <th class="num">{{ 'Sites' | t }}</th>
             @if (creditsEnabled) {
               <th class="num">{{ 'Custo' | t }}</th>
             }
             <th>{{ 'Status' | t }}</th>
+            <th class="num">{{ 'Ações' | t }}</th>
           </tr>
         </thead>
         <tbody>
@@ -39,7 +41,15 @@
                   {{ (parsed.type === 'cart' ? 'Carrinho' : parsed.type === 'single' ? 'Unitária' : 'Outro') | t }}
                 </span>
               </td>
-              <td class="ellipsis">{{ parsed.description }}</td>
+              <td class="query-cell">
+                @if (t.bestTitle) {
+                  <span class="query-title" [title]="t.bestTitle">{{ t.bestTitle }}</span>
+                  <span class="query-sub">{{ parsed.description }}</span>
+                } @else {
+                  <span class="ellipsis">{{ parsed.description }}</span>
+                }
+              </td>
+              <td class="num price-cell">{{ formatPrice(t.bestPrice) }}</td>
               <td class="num">{{ t.totalProvidersQueried }}</td>
               @if (creditsEnabled) {
                 <td class="num">{{ t.costCredits }} {{ 'crédito|créditos' | tp:t.costCredits }}</td>
@@ -49,6 +59,13 @@
                   <span class="status success">✓</span>
                 } @else {
                   <span class="status fail">✗</span>
+                }
+              </td>
+              <td class="num">
+                @if (parsed.isbns.length > 0) {
+                  <button type="button" class="btn-rerun" (click)="searchAgain(parsed, $event)">
+                    {{ 'Refazer busca' | t }}
+                  </button>
                 }
               </td>
             </tr>
@@ -69,7 +86,14 @@
         } @else if (detail) {
           @let dParsed = parseInput(detail.inputParameters);
 
-          <h2 class="modal-title">{{ 'Detalhes da consulta' | t }}</h2>
+          <div class="modal-head">
+            <h2 class="modal-title">{{ 'Detalhes da consulta' | t }}</h2>
+            @if (dParsed.isbns.length > 0) {
+              <button type="button" class="btn-rerun primary" (click)="searchAgain(dParsed)">
+                {{ 'Refazer busca' | t }}
+              </button>
+            }
+          </div>
           <div class="meta">
             <div><span>{{ 'Data' | t }}</span><strong>{{ detail.startedAt | date:'dd/MM/yyyy HH:mm:ss' }}</strong></div>
             <div><span>{{ 'Tipo' | t }}</span><strong>{{ (dParsed.type === 'cart' ? 'Carrinho' : dParsed.type === 'single' ? 'Unitária' : '—') | t }}</strong></div>
