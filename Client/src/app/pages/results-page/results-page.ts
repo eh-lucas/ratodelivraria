@@ -14,6 +14,8 @@ import {
 } from '../../services/cart-service';
 import { UserService } from '../../services/user-service';
 import { SearchStateService } from '../../services/search-state';
+import { AuthService } from '../../services/auth-service';
+import { WatchedService, WatchRule, WatchedBookInput } from '../../services/watched-service';
 import { TranslatePipe } from '../../i18n/translate-pipe';
 import { PluralPipe } from '../../i18n/plural-pipe';
 import { I18nService } from '../../i18n/i18n-service';
@@ -129,6 +131,11 @@ export class ResultsPage implements OnInit, OnDestroy {
   diagnosticsOpen = false;
   onlyFailures = false;
 
+  // Atalho "Observar preço"
+  watching = false;
+  watchedDone = false;
+  watchError = '';
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
@@ -136,6 +143,8 @@ export class ResultsPage implements OnInit, OnDestroy {
     private userService: UserService,
     private state: SearchStateService,
     private i18n: I18nService,
+    private auth: AuthService,
+    private watchedService: WatchedService,
   ) {}
 
   ngOnInit(): void {
@@ -279,6 +288,48 @@ export class ResultsPage implements OnInit, OnDestroy {
     this.router.navigate(['/search']);
   }
 
+  /** Adiciona os livros desta busca à lista de observados com 1 clique. */
+  watchBooks(): void {
+    if (this.watching || this.watchedDone) return;
+
+    if (!this.auth.isAuthenticated()) {
+      this.router.navigate(['/login'], { queryParams: { redirect: this.router.url } });
+      return;
+    }
+
+    const items: WatchedBookInput[] = this.books.map(b => {
+      const stats = this.cachedBookStats.find(s => s.isbn === b.isbn);
+      const sample = this.allOffers
+        .flatMap(o => o.items)
+        .find(i => i.isbn === b.isbn);
+
+      return {
+        isbn: b.isbn,
+        title: stats?.title && stats.title !== '—' ? stats.title : sample?.title,
+        imageUrl: sample?.imageUrl ?? this.coverUrl ?? undefined,
+        rule: WatchRule.PercentDrop,
+        dropPercent: 15,
+      };
+    });
+
+    this.watching = true;
+    this.watchError = '';
+    this.watchedService.add(items).subscribe({
+      next: res => {
+        this.watching = false;
+        if (res.rejected.length > 0 && res.items.length === 0) {
+          this.watchError = res.rejected[0].reason;
+          return;
+        }
+        this.watchedDone = true;
+      },
+      error: () => {
+        this.watching = false;
+        this.watchError = 'Não foi possível observar este livro agora.';
+      },
+    });
+  }
+
   // ===== Ofertas =====
 
   // Derivados do resultado. Calculados uma vez por resposta em vez de a cada
@@ -290,6 +341,8 @@ export class ResultsPage implements OnInit, OnDestroy {
 
   private applyResult(r: CartOptimizationResult): void {
     this.result = r;
+    this.watchedDone = false;
+    this.watchError = '';
     this.allOffers = this.buildOffers(r);
 
     const complete = this.allOffers.filter(o => o.hasAllBooks);

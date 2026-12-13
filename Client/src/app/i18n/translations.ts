@@ -356,4 +356,8 @@ export const EN: Record<string, string> = {
   'Compare um livro ou otimize um carrinho inteiro.': 'Compare one book or optimize an entire cart.',
   'Receba aviso por e-mail quando o preço cair.': 'Get an email alert when the price drops.',
   'Reveja buscas anteriores e compare preços no tempo.': 'Review past searches and compare prices over time.',
+  'Observar preço': 'Watch price',
+  'Observar estes livros': 'Watch these books',
+  'Observando ✓': 'Watching ✓',
+  'Não foi possível observar este livro agora.': 'Could not watch this book right now.',
 };
