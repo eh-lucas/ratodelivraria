@@ -60,13 +60,27 @@
     @if (suggestionsOpen && suggestions.length > 0) {
       <ul class="suggestions">
         @for (s of suggestions; track s.id) {
-          <li>
+          <li class="suggestion-row">
             <button type="button" class="suggestion-item" (click)="selectSuggestion(s)"
                     [disabled]="resolvingSuggestionId !== null">
               <span class="suggestion-title">{{ s.title }}</span>
               @if (resolvingSuggestionId === s.id) {
                 <span class="suggestion-status">{{ 'buscando ISBN...' | t }}</span>
               }
+            </button>
+            <button
+              type="button"
+              class="eye-btn"
+              [class.active]="isWatched(s.isbn)"
+              [disabled]="watchingKey === ('s:' + s.id) || (s.isbn && watchingKey === s.isbn)"
+              (click)="watchSuggestion(s, $event)"
+              [title]="(isWatched(s.isbn) ? 'Observando ✓' : 'Observar preço') | t"
+              [attr.aria-label]="(isWatched(s.isbn) ? 'Observando ✓' : 'Observar preço') | t"
+            >
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>
+                <circle cx="12" cy="12" r="3" stroke-width="2"/>
+              </svg>
             </button>
           </li>
         }
@@ -106,6 +120,20 @@
               <span class="qty-value">{{ b.quantity }}</span>
               <button type="button" (click)="changeQuantity(b.isbn, 1)" [aria-label]="'Aumentar quantidade' | t">+</button>
             </div>
+            <button
+              type="button"
+              class="eye-btn"
+              [class.active]="isWatched(b.isbn)"
+              [disabled]="watchingKey === b.isbn"
+              (click)="watchIsbn(b.isbn, b.title)"
+              [title]="(isWatched(b.isbn) ? 'Observando ✓' : 'Observar preço') | t"
+              [attr.aria-label]="(isWatched(b.isbn) ? 'Observando ✓' : 'Observar preço') | t"
+            >
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>
+                <circle cx="12" cy="12" r="3" stroke-width="2"/>
+              </svg>
+            </button>
             <button type="button" class="book-remove" (click)="removeBook(b.isbn)" [attr.aria-label]="('Remover' | t) + ' ' + b.isbn">×</button>
           </li>
         }

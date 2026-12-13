@@ -449,12 +449,21 @@
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
+.suggestion-row {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+
+  &:last-child { border-bottom: none; }
+}
+
 .suggestion-item {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  width: 100%;
   padding: var(--space-3) var(--space-4);
   text-align: left;
   font-size: var(--fs-sm);
@@ -462,6 +471,36 @@
 
   &:hover:not(:disabled) { background: var(--accent-soft); }
   &:disabled { opacity: 0.6; cursor: default; }
+}
+
+.eye-btn {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  margin-right: var(--space-2);
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-subtle);
+  transition: background 0.15s ease, color 0.15s ease;
+
+  svg { width: 17px; height: 17px; }
+
+  &:hover:not(:disabled) {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+
+  &.active {
+    background: var(--success-soft);
+    color: var(--success-strong);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: wait;
+  }
 }
 
 .suggestion-title {

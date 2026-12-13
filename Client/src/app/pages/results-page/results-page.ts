@@ -135,6 +135,7 @@ export class ResultsPage implements OnInit, OnDestroy {
   watching = false;
   watchedDone = false;
   watchError = '';
+  private watchedSub?: Subscription;
 
   constructor(
     private route: ActivatedRoute,
@@ -148,6 +149,17 @@ export class ResultsPage implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    if (this.auth.isAuthenticated()) {
+      this.watchedSub = this.watchedService.items$.subscribe(list => {
+        if (this.books.length > 0 && this.books.every(b => list.some(w => w.isbn === b.isbn))) {
+          this.watchedDone = true;
+        }
+      });
+      if (this.watchedService.list().length === 0) {
+        this.watchedService.load().subscribe({ error: () => {} });
+      }
+    }
+
     this.routeSub = this.route.queryParamMap.subscribe(params => {
       const raw = params.getAll('isbn');
       this.books = this.parseBooks(raw);
@@ -157,6 +169,9 @@ export class ResultsPage implements OnInit, OnDestroy {
         return;
       }
 
+      const currentWatched = this.watchedService.list();
+      this.watchedDone = this.books.every(b => currentWatched.some(w => w.isbn === b.isbn));
+
       this.resolveProvidersAndRun();
     });
   }
@@ -164,6 +179,7 @@ export class ResultsPage implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.routeSub?.unsubscribe();
     this.searchSub?.unsubscribe();
+    this.watchedSub?.unsubscribe();
   }
 
   /** `9788594090782*2` → { isbn, quantity: 2 } */
@@ -341,7 +357,8 @@ export class ResultsPage implements OnInit, OnDestroy {
 
   private applyResult(r: CartOptimizationResult): void {
     this.result = r;
-    this.watchedDone = false;
+    const currentWatched = this.watchedService.list();
+    this.watchedDone = this.books.length > 0 && this.books.every(b => currentWatched.some(w => w.isbn === b.isbn));
     this.watchError = '';
     this.allOffers = this.buildOffers(r);
 

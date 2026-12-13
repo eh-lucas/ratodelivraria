@@ -20,6 +20,28 @@
         <span class="summary-label">{{ 'Menor preço' | t }}</span>
         <span class="summary-price">{{ formatPrice(bestOffer.total) }}</span>
       }
+      <button
+        type="button"
+        class="watch-btn"
+        [class.done]="watchedDone"
+        [disabled]="watching || watchedDone"
+        (click)="watchBooks()"
+        [title]="(watchedDone ? 'Observando ✓' : (isMultiBook ? 'Observar estes livros' : 'Observar preço')) | t"
+      >
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>
+          <circle cx="12" cy="12" r="3" stroke-width="2"/>
+        </svg>
+        <span class="watch-btn-label">
+          @if (watchedDone) {
+            {{ 'Observando ✓' | t }}
+          } @else if (watching) {
+            {{ 'Salvando…' | t }}
+          } @else {
+            {{ (isMultiBook ? 'Observar estes livros' : 'Observar preço') | t }}
+          }
+        </span>
+      </button>
     </div>
   </header>
 
@@ -230,25 +252,6 @@
             {{ offers.length }} {{ 'oferta|ofertas' | tp:offers.length }}
             @if (hasActiveFilters) { <span class="offers-filtered">{{ 'de' | t }} {{ allOffersCount }}</span> }
           </h2>
-          <button
-            type="button"
-            class="watch-btn"
-            [class.done]="watchedDone"
-            [disabled]="watching || watchedDone"
-            (click)="watchBooks()"
-          >
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>
-              <circle cx="12" cy="12" r="3" stroke-width="2"/>
-            </svg>
-            @if (watchedDone) {
-              {{ 'Observando ✓' | t }}
-            } @else if (watching) {
-              {{ 'Salvando…' | t }}
-            } @else {
-              {{ (isMultiBook ? 'Observar estes livros' : 'Observar preço') | t }}
-            }
-          </button>
         </div>
 
         @if (watchError) {

@@ -7,6 +7,8 @@ import { CartService, CartBookItem, ProviderOption } from '../../services/cart-s
 import { CatalogService, CatalogSuggestion } from '../../services/catalog-service';
 import { RankingService, PopularBook } from '../../services/ranking-service';
 import { SearchStateService } from '../../services/search-state';
+import { WatchedService, WatchRule } from '../../services/watched-service';
+import { AuthService } from '../../services/auth-service';
 import { TranslatePipe } from '../../i18n/translate-pipe';
 import { PluralPipe } from '../../i18n/plural-pipe';
 import { formatBrl } from '../../utils/format-price';
@@ -58,6 +60,11 @@ export class SearchPage implements OnInit, OnDestroy {
   suggestionError = '';
   private readonly nameQuery$ = new Subject<string>();
   private nameQuerySub?: Subscription;
+  private watchedSub?: Subscription;
+
+  // Livros já observados (para acender o ícone de olhinho)
+  watchedIsbns = new Set<string>();
+  watchingKey: string | null = null;
 
   @ViewChild('providersBox') providersBox?: ElementRef;
   @ViewChild('isbnForm') isbnForm?: ElementRef;
@@ -68,6 +75,8 @@ export class SearchPage implements OnInit, OnDestroy {
     private catalogService: CatalogService,
     private rankingService: RankingService,
     private state: SearchStateService,
+    private watchedService: WatchedService,
+    private auth: AuthService,
     private router: Router,
   ) {}
 
@@ -88,6 +97,15 @@ export class SearchPage implements OnInit, OnDestroy {
 
     this.rankingService.mostSearched(10).subscribe(list => (this.popular = list));
 
+    if (this.auth.isAuthenticated()) {
+      this.watchedSub = this.watchedService.items$.subscribe(list => {
+        this.watchedIsbns = new Set(list.map(w => w.isbn));
+      });
+      if (this.watchedService.list().length === 0) {
+        this.watchedService.load().subscribe({ error: () => {} });
+      }
+    }
+
     this.cartService.getActiveProviders().subscribe({
       next: list => {
         this.providers = list;
@@ -106,6 +124,7 @@ export class SearchPage implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.nameQuerySub?.unsubscribe();
+    this.watchedSub?.unsubscribe();
   }
 
   // ===== Livros =====
@@ -190,6 +209,67 @@ export class SearchPage implements OnInit, OnDestroy {
 
   closeSuggestions(): void {
     this.suggestionsOpen = false;
+  }
+
+  // ===== Observar direto da busca =====
+
+  isWatched(isbn?: string | null): boolean {
+    return !!isbn && this.watchedIsbns.has(isbn);
+  }
+
+  watchSuggestion(suggestion: CatalogSuggestion, event: MouseEvent): void {
+    event.stopPropagation();
+    if (!this.auth.isAuthenticated()) {
+      this.router.navigate(['/login'], { queryParams: { redirect: '/search' } });
+      return;
+    }
+
+    if (suggestion.isbn) {
+      this.watchIsbn(suggestion.isbn, suggestion.title);
+      return;
+    }
+
+    this.watchingKey = `s:${suggestion.id}`;
+    this.suggestionError = '';
+    this.catalogService.resolveIsbn(suggestion.id).subscribe(result => {
+      if (result.found && result.isbn) {
+        suggestion.isbn = result.isbn;
+        this.watchIsbn(result.isbn, result.title || suggestion.title);
+      } else {
+        this.watchingKey = null;
+        this.suggestionError = result.error || 'Não foi possível identificar o ISBN deste título.';
+      }
+    });
+  }
+
+  watchIsbn(isbn: string, title?: string): void {
+    if (!this.auth.isAuthenticated()) {
+      this.router.navigate(['/login'], { queryParams: { redirect: '/search' } });
+      return;
+    }
+    if (this.watchedIsbns.has(isbn)) return;
+
+    this.watchingKey = isbn;
+    this.suggestionError = '';
+    this.watchedService.add([{
+      isbn,
+      title,
+      rule: WatchRule.PercentDrop,
+      dropPercent: 15,
+    }]).subscribe({
+      next: res => {
+        this.watchingKey = null;
+        if (res.rejected.length > 0 && res.items.length === 0) {
+          this.suggestionError = res.rejected[0].reason;
+          return;
+        }
+        this.watchedIsbns = new Set([...this.watchedIsbns, isbn]);
+      },
+      error: () => {
+        this.watchingKey = null;
+        this.suggestionError = 'Não foi possível observar este livro agora.';
+      },
+    });
   }
 
   removeBook(isbn: string): void {
