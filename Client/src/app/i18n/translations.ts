@@ -352,4 +352,8 @@ export const EN: Record<string, string> = {
   'Comprar agora': 'Buy now',
   'Nenhum pacote disponível no momento.': 'No packages available right now.',
   'Não foi possível carregar os pacotes de créditos.': 'Could not load credit packages.',
+  'Ou monte um carrinho com vários livros →': 'Or build a cart with multiple books →',
+  'Compare um livro ou otimize um carrinho inteiro.': 'Compare one book or optimize an entire cart.',
+  'Receba aviso por e-mail quando o preço cair.': 'Get an email alert when the price drops.',
+  'Reveja buscas anteriores e compare preços no tempo.': 'Review past searches and compare prices over time.',
 };

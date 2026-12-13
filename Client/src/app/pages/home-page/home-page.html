@@ -22,7 +22,46 @@
       {{ 'Um rato de livraria faz o trabalho chato por você: consulta loja por loja, ao vivo, e mostra onde sai mais barato. Sem cadastro e sem anúncios.' | t }}
     </p>
 
-    <a routerLink="/search" class="hero-cta">{{ 'Pesquisar um livro' | t }}</a>
+    <form class="hero-search" #heroSearchForm (ngSubmit)="submitQuickSearch()">
+      <svg class="hero-search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" stroke-width="2"/>
+        <path stroke-linecap="round" stroke-width="2" d="M21 21l-4.35-4.35"/>
+      </svg>
+      <input
+        type="text"
+        class="hero-search-input"
+        name="quickSearch"
+        autocomplete="off"
+        [(ngModel)]="query"
+        (ngModelChange)="onQueryChange()"
+        [placeholder]="'Digite o nome do livro ou o ISBN' | t"
+        [attr.aria-label]="'Digite o nome do livro ou o ISBN' | t"
+      />
+      <button type="submit" class="hero-cta" [disabled]="!canSubmit">{{ 'Pesquisar' | t }}</button>
+
+      @if (suggestionsOpen && suggestions.length > 0) {
+        <ul class="hero-suggestions">
+          @for (s of suggestions; track s.id) {
+            <li>
+              <button type="button" class="hero-suggestion-item" (click)="selectSuggestion(s)" [disabled]="resolvingId !== null">
+                <span class="hero-suggestion-title">{{ s.title }}</span>
+                @if (resolvingId === s.id) {
+                  <span class="hero-suggestion-status">{{ 'buscando ISBN...' | t }}</span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </form>
+
+    @if (searchError) {
+      <p class="hero-search-error">{{ searchError | t }}</p>
+    }
+
+    <p class="hero-alt">
+      <a routerLink="/search">{{ 'Ou monte um carrinho com vários livros →' | t }}</a>
+    </p>
   </div>
 
   <div class="steps">
@@ -49,7 +88,10 @@
         <circle cx="11" cy="11" r="7" stroke-width="1.5"/>
         <path stroke-linecap="round" stroke-width="1.5" d="M21 21l-4.35-4.35"/>
       </svg>
-      <h2>{{ 'Pesquisar um livro' | t }}</h2>
+      <div class="card-body">
+        <h2>{{ 'Pesquisar um livro' | t }}</h2>
+        <p>{{ 'Compare um livro ou otimize um carrinho inteiro.' | t }}</p>
+      </div>
     </a>
 
     <a routerLink="/watched" class="card">
@@ -57,7 +99,10 @@
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>
         <circle cx="12" cy="12" r="3" stroke-width="1.5"/>
       </svg>
-      <h2>{{ 'Meus livros observados' | t }}</h2>
+      <div class="card-body">
+        <h2>{{ 'Meus livros observados' | t }}</h2>
+        <p>{{ 'Receba aviso por e-mail quando o preço cair.' | t }}</p>
+      </div>
     </a>
 
     <a routerLink="/history" class="card">
@@ -65,7 +110,10 @@
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 4h7l5 5v11a1 1 0 01-1 1H7a1 1 0 01-1-1V5a1 1 0 011-1z"/>
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M14 4v5h5M9 13h6M9 17h6"/>
       </svg>
-      <h2>{{ 'Meu histórico' | t }}</h2>
+      <div class="card-body">
+        <h2>{{ 'Meu histórico' | t }}</h2>
+        <p>{{ 'Reveja buscas anteriores e compare preços no tempo.' | t }}</p>
+      </div>
     </a>
   </div>
 </section>
