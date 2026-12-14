@@ -76,6 +76,12 @@ describe('ProfilePage', () => {
     component = fixture.componentInstance;
   });
 
+  // O histórico de créditos só é carregado com `creditsEnabled`; os environments
+  // vêm com ele desligado, então os testes de histórico ligam explicitamente.
+  function enableCredits(): void {
+    (component as { creditsEnabled: boolean }).creditsEnabled = true;
+  }
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });
@@ -89,7 +95,17 @@ describe('ProfilePage', () => {
       expect(component.userCredits).toEqual(mockUserCredits);
     }));
 
-    it('should load credit history on init', fakeAsync(() => {
+    it('should not load credit history when credits are disabled', fakeAsync(() => {
+      (component as { creditsEnabled: boolean }).creditsEnabled = false;
+      fixture.detectChanges();
+      tick();
+
+      expect(mockUserService.getCreditHistory).not.toHaveBeenCalled();
+      expect(component.creditHistory).toEqual([]);
+    }));
+
+    it('should load credit history on init when credits are enabled', fakeAsync(() => {
+      enableCredits();
       fixture.detectChanges();
       tick();
 
@@ -118,6 +134,7 @@ describe('ProfilePage', () => {
 
     it('should handle credit history load failure gracefully', fakeAsync(() => {
       mockUserService.getCreditHistory.and.returnValue(throwError(() => new Error('Network error')));
+      enableCredits();
       fixture.detectChanges();
       tick();
 
@@ -126,6 +143,8 @@ describe('ProfilePage', () => {
   });
 
   describe('Pagination', () => {
+    beforeEach(() => enableCredits());
+
     it('should update pagination info from response', fakeAsync(() => {
       fixture.detectChanges();
       tick();
