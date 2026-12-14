@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Sherlock is a full-stack web application for scraping and comparing book prices across online retailers. It uses Clean Architecture with ASP.NET Core 8.0 backend, Angular 20 frontend, and PostgreSQL database.
+Sherlock is a full-stack web application for scraping and comparing book prices across online retailers, live at https://ratodelivraria.com.br. It uses Clean Architecture with ASP.NET Core 8.0 backend, Angular 20 frontend, and PostgreSQL database.
+
+O site é **aberto**: busca e carrinho são públicos e gratuitos (`Credits:Enabled=false`). Login (e-mail/senha ou Google) é opcional e só libera observados (vigia de preço) e histórico. Produção roda neste notebook via Cloudflare Tunnel e é construída da `main` (ver `docs/DEPLOY.md`).
 
 ## Common Commands
 
@@ -58,13 +60,32 @@ dotnet test Sherlock.Tests/Sherlock.Tests.csproj --verbosity normal
 dotnet test --filter "FullyQualifiedName~AuthControllerTests"
 ```
 
-Test project: `Sherlock.Tests/` using xUnit, FluentAssertions, Moq
+Test project: `Sherlock.Tests/` using xUnit, FluentAssertions, Moq. Os testes `Sherlock.Tests.Integration.*` usam Testcontainers e precisam do Docker.
+
+Sem SDK .NET no host, rode numa cópia limpa dentro do container (montar o repo para escrita falha por `obj/` de root):
+
+```bash
+docker run --rm -v "$PWD":/src:ro -v /var/run/docker.sock:/var/run/docker.sock \
+  -e DOTNET_CLI_HOME=/tmp -e NUGET_PACKAGES=/tmp/nuget -e TESTCONTAINERS_RYUK_DISABLED=true \
+  --network host mcr.microsoft.com/dotnet/sdk:8.0 \
+  bash -c 'mkdir -p /work && cp -r /src/. /work/ && cd /work &&
+           find . \( -name obj -o -name bin \) -type d -prune -exec rm -rf {} + ;
+           dotnet test Sherlock.Tests/Sherlock.Tests.csproj --nologo'
+```
+
+Frontend: `cd Client && npx ng test --watch=false --browsers=ChromeHeadless`
 
 ### Docker
 
 ```bash
-# Start all containers (PostgreSQL, Redis, API, Client)
+# Start all containers (PostgreSQL, Redis, API, Client) — needs .env (see .env.example)
 docker-compose up -d
+
+# Deploy em produção (a partir da main)
+docker compose up -d --build api client
+
+# Dev: só Postgres, Redis e Mailpit (SMTP 1025, web 8025)
+docker compose -f docker-compose.dev.yml up -d
 
 # Rebuild and start specific container
 docker-compose build client && docker-compose up -d
@@ -73,14 +94,16 @@ docker-compose build client && docker-compose up -d
 docker-compose logs -f api
 docker-compose logs --tail=50 client
 
-# Stop all containers
+# Stop all containers (NUNCA use -v em produção: apaga o volume do banco)
 docker-compose down
 
-# Execute SQL in PostgreSQL container
-docker exec sherlock-postgres psql -U sherlock_admin -d sherlock_dev_db -c "SELECT * FROM users;"
+# Execute SQL in PostgreSQL container (usuário e banco vêm do .env)
+docker exec sherlock-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT * FROM users;"'
 ```
 
 **Container names:** `sherlock-postgres`, `sherlock-redis`, `sherlock-api`, `sherlock-client`
+
+As portas são publicadas só em `127.0.0.1`; a entrada externa é o túnel da Cloudflare apontando para `localhost:4200` (o nginx do client faz proxy de `/api`).
 
 **URLs when running with Docker:**
 - Frontend: http://localhost:4200
@@ -91,8 +114,8 @@ docker exec sherlock-postgres psql -U sherlock_admin -d sherlock_dev_db -c "SELE
 
 The solution follows Clean Architecture with these layers:
 
-- **Sherlock.Domain/** - Entities (User, Book, BookPrice, Provider, Query, Transaction, Scraper, Token) and repository interfaces
-- **Sherlock.Business/** - Business logic, services, scrapers (W16Engine), DTOs
+- **Sherlock.Domain/** - Entities (User, Book, BookPrice, Provider, Query, Transaction, CatalogItem, WatchedBook, PopularBook, Credit*, Token) and repository interfaces
+- **Sherlock.Business/** - Business logic, services, scrapers (W16Engine), DTOs, CatalogCrawler (`Core/Crawling`), workers do vigia (`Core/Watch`), prefetch (`Core/Prefetch`)
 - **Sherlock.Data/** - EF Core DbContext (SherlockDbContext), repositories, migrations
 - **Sherlock.Infrastructure/** - Cross-cutting concerns (cache, resilience)
 - **Sherlock.Api/** - ASP.NET Core Web API controllers, JWT authentication (TokenService), DI configuration
@@ -102,7 +125,7 @@ The solution follows Clean Architecture with these layers:
 
 - Repository pattern for data access (IUserRepository → UserRepository)
 - DI registration via extension methods on IServiceCollection in each layer
-- JWT Bearer authentication configured in `Sherlock.Api/Configurations/Configurator.cs`
+- JWT Bearer authentication (access + refresh token, login Google via ID token) configured in `Sherlock.Api/Configurations/Configurator.cs`
 - Angular auth service manages tokens in localStorage with @auth0/angular-jwt
 - Snake_case naming convention for database tables and columns (EF Core UseSnakeCaseNamingConvention)
 - **DbContextFactory** for concurrent database operations (required for parallel searches)
@@ -133,7 +156,7 @@ public class QueryRepository : BaseRepository<Query>, IQueryRepository
 }
 ```
 
-**Repositórios que usam DbContextFactory:** `QueryRepository`, `TransactionRepository`
+**Repositórios que usam DbContextFactory:** `QueryRepository`, `TransactionRepository`, `CatalogRepository`
 
 ### Database
 
@@ -152,12 +175,13 @@ using (var scope = app.Services.CreateScope())
 
 - **transactions** - Aggregates search transactions (user, cost, timing, result type)
 - **queries** - Individual provider queries (provider_id, price, title, response time)
-- **providers** - Book retailers (93 providers configured in Provider.cs)
+- **providers** - Book retailers (94 cadastrados, 69 ativos: 68 Cedet + Amazon)
+- **catalog_items** - Catálogo local das lojas Cedet, alimenta o autocomplete por nome
+- **watched_books** - Livros observados por usuário (vigia de preço)
 - **books** - Book catalog
 - **book_prices** - Historical price data
 - **users** - User accounts (com available_credits, total_credits_used)
-- **credit_packages** - Pacotes de créditos disponíveis para compra
-- **credit_transactions** - Histórico de compras/uso de créditos
+- **credit_packages** / **credit_transactions** - Sistema de créditos (desligado: `Credits:Enabled=false`)
 
 #### Transaction/Query Model
 
@@ -175,37 +199,40 @@ O `W16Engine` persiste automaticamente cada transação via `TransactionPersiste
 
 **Fluxo:**
 ```
-Controller (autenticado) → Service → W16Engine.ExecuteTransaction(requestor, userId)
+Controller (público; userId se logado) → Service → W16Engine.ExecuteTransaction(requestor, userId)
                                          ↓
                                TransactionPersistenceService.PersistAsync()
 ```
 
-**Importante:** `userId` é obrigatório - todos os endpoints de busca requerem autenticação.
+**Importante:** `userId` é opcional (`int?`) — visitantes sem conta buscam normalmente e a transação é gravada com `userId` nulo.
 
 ### Web Scraping
 
 Core engine in `Sherlock.Business/Core/Base/W16Engine.cs`:
-- Configurable parallelism via `MaxDegreeOfParallelism` (default: 10)
+- Configurable parallelism via `Search:MaxDegreeOfParallelism` (20 em produção — medido; são ~68 domínios em 2 IPs, não aumente sem medir)
 - Detailed metrics logging (response times, P50/P95, throughput)
 - Uses `ScraperFactory` to create scrapers by provider category
 - **Persistência automática**: Após cada busca, persiste Transaction e Queries no banco via `ITransactionPersistenceService`
 
 Scrapers in `Sherlock.Business/Core/Scrapers/`:
-- **CedetSingleSearchHttpClient** - Primary scraper using HttpClient + HtmlAgilityPack
-  - Multiple CSS/XPath selectors for robust HTML parsing
-  - Polly retry policy (2 retries, exponential backoff)
-  - Brazilian price format support (R$ 1.234,56)
+- **Cedet/HttpClient/CedetSingleSearchHttpClient** - Lojas Cedet (OpenCart)
+  - Caminho preferido: endpoint JSON `index.php?route=product/search/infiniteScroll` (parse em `Cedet/Json/CedetJsonSearchParser`) — preço, autor e disponibilidade sem parsear HTML
+  - Fallback: HTML via HtmlAgilityPack com múltiplos seletores, usando o `SearchUrlTemplate`
+  - Polly retry policy; formato de preço brasileiro (R$ 1.234,56)
+- **Amazon/AmazonBrowserScraper** - Amazon via navegador headless (Playwright), `Amazon:Enabled`, concorrência limitada (`MaxConcurrentPages`). Ver `docs/PROVIDER-AMAZON.md`
 
-**Scraper Selection:** O scraper é definido pelo `ProviderCategoryEnum` do provider. Os 93 providers configurados são do tipo `Cedet` (lojas OpenCart com estrutura HTML similar), por isso todos usam o `CedetSingleSearchHttpClient`. Para adicionar novos tipos de sites (ex: Amazon, MercadoLivre), basta criar um novo scraper e associá-lo à categoria correspondente no `ScraperFactory`.
+**Scraper Selection:** O `ScraperFactory` escolhe pelo `ProviderCategoryEnum` (`Cedet` → `CedetSingleSearchHttpClient`, `Amazon` → `AmazonBrowserScraper`). Para outro tipo de site, crie o scraper e associe a categoria no factory.
+
+**Carga nas livrarias:** as lojas Cedet dividem poucos IPs; detalhes medidos em `docs/PLATAFORMA-CEDET.md` e `docs/DESEMPENHO-BUSCA.md`.
 
 **URL Templates:** Cada provider tem um `SearchUrlTemplate` que define o formato da URL de busca:
-- Default (OpenCart): `index.php?route=product/search&search={search}` - usado por 89/93 providers
+- Default (OpenCart): `index.php?route=product/search&search={search}` - usado por 93/94 providers
 - WooCommerce: `?s={search}&post_type=product` - para lojas WordPress/WooCommerce
 - O placeholder `{search}` é substituído pelo termo de busca URL-encoded
 
 ### Caching & Resilience
 
-- Redis cache (optional, falls back to in-memory)
+- Redis cache (com senha, 256 MB LRU; falls back to in-memory). Validade da query: `QueryCache:DefaultCacheTimeMinutes` (60)
 - Polly for retry policies and circuit breaker
 - `ResilientScraperWrapper` for scraper resilience
 
@@ -224,16 +251,20 @@ Scrapers in `Sherlock.Business/Core/Scrapers/`:
 ### Autenticação (públicos)
 - `POST /api/auth/register` - User registration
 - `POST /api/auth/login` - User login
+- `POST /api/auth/google` / `GET /api/auth/google/config` - Login com Google (ID token)
+- `POST /api/auth/refresh`, `POST /api/auth/logout`, `GET /api/auth/validate`
 
-### Busca de Livros (requerem autenticação)
+### Busca de Livros (públicos)
 - `GET /api/BookSearch?title={title}&isbn={isbn}` - Search book prices (título OU ISBN obrigatório)
 - `POST /api/BookSearch` - Search with body (title, isbn, author, providerUrls)
 - `POST /api/BookSearch/single` - Busca livro único, retorna melhor opção + 2 alternativas
 
-### Carrinho (requerem autenticação)
+### Carrinho (públicos)
 - `POST /api/Cart/optimize` - Optimize cart for best prices (múltiplos providers)
+- `POST /api/Cart/optimize-async` + `GET /api/Cart/progress/{jobId}` - Mesma otimização com progresso
 - `POST /api/Cart/best-provider` - Encontra melhor provider único para todos os livros
 - `GET /api/Cart/search?title={title}` - Busca preço de um livro
+- `GET /api/Cart/strategies` - Estratégias disponíveis
 
 #### Cart Optimization Flow
 
@@ -270,6 +301,23 @@ O endpoint `/api/Cart/optimize` recebe uma lista de livros (ISBN + quantidade) e
 - `GET /api/Providers` - List all providers
 - `GET /api/Providers/active` - List active providers only
 
+### Catálogo e ranking (públicos)
+- `GET /api/Catalog/suggest` - Autocomplete por nome (ver `docs/CATALOG-CRAWLER.md`)
+- `GET /api/Catalog/lookup`, `POST /api/Catalog/{id}/resolve-isbn`
+- `GET /api/Ranking/most-searched` - Mais buscados
+
+### Conta (requerem autenticação)
+- `GET/POST/PATCH/DELETE /api/Watched`, `GET /api/Watched/history` - Livros observados (ver `docs/PLANO-OBSERVADOS.md`)
+- `GET /api/Transactions`, `GET /api/Transactions/{id}` - Histórico de buscas
+- `GET /api/User/me`, `/api/User/credits`, `/api/User/credits/history`
+- `/api/Credits/*` - Pacotes e compra de créditos (sistema desligado)
+
+### Feature flags (`Sherlock.Api/appsettings.json`)
+- `Credits:Enabled` (false) — precisa casar com `creditsEnabled` em `Client/src/environments/`
+- `Watch:SweepOnAddEnabled` (true), `Watch:SweepEnabled` / `Watch:NotifyEnabled` (false; env `WATCH_*`) — varredura noturna e e-mail mandam tráfego para fora, ligar é decisão de implantação
+- `Email:Enabled` (false; env `EMAIL_*`) — desligado, mensagens vão só para o log
+- `Amazon:Enabled` (true), `Prefetch:Enabled` (false), `CartRequery:Enabled` (true)
+
 ## Key Entry Points
 
 - Backend: `Sherlock.Api/Program.cs`
@@ -280,16 +328,21 @@ O endpoint `/api/Cart/optimize` recebe uma lista de livros (ISBN + quantidade) e
 
 ### Frontend Pages
 
-- **SearchPage** (`Client/src/app/pages/search-page/`) - Página principal de busca e otimização de carrinho
-  - Busca rápida por ISBN (mostra resultados de todos os providers)
-  - Carrinho de ISBNs para otimização (encontra melhor provider único)
-  - Tabela comparativa de providers com preços totais
-  - Seleção de providers para busca
+Em `Client/src/app/pages/` (rotas em `app.routes.ts`):
+
+- **HomePage** (`/home`) - Hero com busca direta e atalhos
+- **SearchPage** (`/search`) - Busca por ISBN ou nome (autocomplete) e carrinho para otimização
+- **ResultsPage** (`/resultado`) - Resultados por loja, top 3, botão "Observar preço", tabela comparativa
+- **WatchedPage** (`/watched`) e **HistoryPage** (`/history`) - Observados e histórico (pedem login)
+- **ProfilePage** (`/profile`) e **CreditsPage** (`/credits`) - Protegidas por `authGuard`
+- **LoginPage**, **RegisterPage**, páginas legais (`/privacidade`, `/termos`)
+
+Outros: i18n PT/EN em `Client/src/app/i18n/`, doação Pix em `Client/src/app/pix/`, tokens de design em `Client/src/styles/_tokens.scss`, preços via `utils/format-price.ts`.
 
 ## Providers
 
-93 book retailers configured in `Sherlock.Domain/Entities/Provider.cs`:
+Book retailers configured in `Sherlock.Domain/Entities/Provider.cs` (84 Cedet + 1 Amazon no código; no banco: 94 cadastrados, 69 ativos — `IsActive` é a fonte da verdade):
 - Each has: Id, Name, Url, ProviderCategoryEnum, MinFreeShipping, BaseShippingCost, IsActive, SearchUrlTemplate
-- Categories: Cedet (OpenCart stores), Amazon, MercadoLivre, etc.
+- Categories: Cedet (OpenCart stores), Amazon
 - Use `Provider.AllSources` to access the static list
 - SearchUrlTemplate permite configurar o formato da URL de busca por provider (default: OpenCart)
