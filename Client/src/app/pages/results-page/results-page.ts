@@ -1,7 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import {
   CartService,
   CartBookItem,
@@ -13,11 +14,14 @@ import {
 } from '../../services/cart-service';
 import { UserService } from '../../services/user-service';
 import { SearchStateService } from '../../services/search-state';
-import { TranslatePipe } from '../../i18n/translate-pipe';
-import { WatchedService, WatchRule } from '../../services/watched-service';
 import { AuthService } from '../../services/auth-service';
+import { WatchedService, WatchRule, WatchedBookInput } from '../../services/watched-service';
+import { TranslatePipe } from '../../i18n/translate-pipe';
 import { PluralPipe } from '../../i18n/plural-pipe';
+import { I18nService } from '../../i18n/i18n-service';
 import { CoffeeModalComponent } from '../../pix/coffee-modal';
+import { formatBrl } from '../../utils/format-price';
+import { environment } from '../../../environments/environment';
 
 /** Oferta consolidada de um site: o carrinho inteiro naquela loja. */
 interface Offer {
@@ -80,7 +84,11 @@ type SortKey = 'price' | 'price-desc';
   templateUrl: './results-page.html',
   styleUrl: './results-page.scss',
 })
-export class ResultsPage implements OnInit {
+export class ResultsPage implements OnInit, OnDestroy {
+  readonly creditsEnabled = environment.creditsEnabled;
+  private routeSub?: Subscription;
+  private searchSub?: Subscription;
+
   /** Lojas já consultadas nesta busca e total esperado. */
   searchedCount = 0;
   searchTotal = 0;
@@ -133,18 +141,21 @@ export class ResultsPage implements OnInit {
   diagnosticsOpen = false;
   onlyFailures = false;
 
+  private watchedSub?: Subscription;
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
     private cartService: CartService,
     private userService: UserService,
     private state: SearchStateService,
+    private i18n: I18nService,
     private watched: WatchedService,
     private auth: AuthService,
   ) {}
 
   ngOnInit(): void {
-    this.route.queryParamMap.subscribe(params => {
+    this.routeSub = this.route.queryParamMap.subscribe(params => {
       const raw = params.getAll('isbn');
       this.books = this.parseBooks(raw);
 
@@ -170,10 +181,57 @@ export class ResultsPage implements OnInit {
   private carregarObservados(): void {
     if (!this.auth.isAuthenticated()) return;
 
-    this.watched.items$.subscribe(list => {
+    this.watchedSub?.unsubscribe();
+    this.watchedSub = this.watched.items$.subscribe(list => {
       this.observados = new Set(list.map(w => w.isbn));
     });
     this.watched.load().subscribe({ error: () => {} });
+  }
+
+  get todosObservados(): boolean {
+    return this.books.length > 0 && this.books.every(b => this.jaObservado(b.isbn));
+  }
+
+  /** Varios livros de uma vez (carrinho): um clique so, sem ir ate Por livro. */
+  observarTodos(): void {
+    if (!this.podeObservar) {
+      this.router.navigate(['/login'], { queryParams: { redirect: this.router.url } });
+      return;
+    }
+    if (this.observando || this.todosObservados) return;
+
+    const items: WatchedBookInput[] = this.books
+      .filter(b => !this.jaObservado(b.isbn))
+      .map(b => {
+        const stats = this.cachedBookStats.find(s => s.isbn === b.isbn);
+        const sample = this.allOffers.flatMap(o => o.items).find(i => i.isbn === b.isbn);
+        return {
+          isbn: b.isbn,
+          title: stats?.title && stats.title !== '—' ? stats.title : sample?.title,
+          imageUrl: this.capaDe(b.isbn) ?? sample?.imageUrl,
+          rule: WatchRule.PercentDrop,
+          dropPercent: 15,
+        };
+      });
+    if (items.length === 0) return;
+
+    this.observando = items[0].isbn;
+    this.observarErro = '';
+    this.watched.add(items).subscribe({
+      next: r => {
+        this.observando = null;
+        const recusa = r.rejected[0];
+        if (recusa) {
+          this.observarErro = recusa.reason;
+          return;
+        }
+        items.forEach(i => this.observados.add(i.isbn));
+      },
+      error: () => {
+        this.observando = null;
+        this.observarErro = 'Não foi possível observar este livro agora.';
+      },
+    });
   }
 
   get podeObservar(): boolean {
@@ -226,6 +284,12 @@ export class ResultsPage implements OnInit {
   /** A capa que esta tela ja mostrou, para o cartao do observado nascer com ela. */
   private capaDe(isbn: string): string | undefined {
     return this.queries.find(q => q.isbn === isbn && q.imageUrl)?.imageUrl ?? undefined;
+  }
+
+  ngOnDestroy(): void {
+    this.routeSub?.unsubscribe();
+    this.searchSub?.unsubscribe();
+    this.watchedSub?.unsubscribe();
   }
 
   /** `9788594090782*2` → { isbn, quantity: 2 } */
@@ -295,7 +359,9 @@ export class ResultsPage implements OnInit {
     this.searchedCount = 0;
     this.searchTotal = this.providerUrls.length;
 
-    this.cartService
+    // Cancela qualquer polling anterior antes de iniciar outra consulta.
+    this.searchSub?.unsubscribe();
+    this.searchSub = this.cartService
       .optimizeCartWithProgress({
         books: this.books,
         strategy: OptimizationStrategy.LowestTotal,
@@ -439,10 +505,13 @@ export class ResultsPage implements OnInit {
    * o destaque viraria uma promessa falsa de "segunda mais barata".
    */
   private rankOffers(): void {
-    const ordenadas = [...this.allOffers]
-      .filter(o => o.total > 0)
-      .sort((a, b) => a.total - b.total);
+    // Só compara entre si ofertas do mesmo nível: num carrinho de vários livros,
+    // loja parcial não compete em preço com loja que tem o carrinho inteiro.
+    const validas = this.allOffers.filter(o => o.total > 0);
+    const completas = validas.filter(o => o.hasAllBooks);
+    const base = completas.length > 0 ? completas : validas;
 
+    const ordenadas = [...base].sort((a, b) => a.total - b.total);
     const menor = ordenadas[0]?.total ?? 0;
 
     ordenadas.forEach((o, i) => {
@@ -512,7 +581,7 @@ export class ResultsPage implements OnInit {
       }
     });
 
-    return this.pinAmazon(ordenada);
+    return this.sortKey === 'price' ? this.pinAmazon(ordenada) : ordenada;
   }
 
   get bestOffer(): Offer | null {
@@ -751,8 +820,11 @@ export class ResultsPage implements OnInit {
   // ===== Helpers =====
 
   formatPrice(value: number | null | undefined): string {
-    if (value == null) return '—';
-    return `R$ ${value.toFixed(2)}`;
+    return formatBrl(value);
+  }
+
+  formatRank(rank: number): string {
+    return this.i18n.lang === 'en' ? `#${rank}` : `${rank}º`;
   }
 
   formatMs(ms: number): string {

@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject, Subscription, timer } from 'rxjs';
@@ -7,8 +7,10 @@ import { WatchedService, WatchedBook, WatchRule, PricePoint } from '../../servic
 import { PriceChartComponent } from '../../components/price-chart/price-chart';
 import { CatalogService, CatalogSuggestion } from '../../services/catalog-service';
 import { TranslatePipe } from '../../i18n/translate-pipe';
+import { I18nService } from '../../i18n/i18n-service';
 import { AuthRequiredComponent } from '../../components/auth-required/auth-required';
 import { AuthService } from '../../services/auth-service';
+import { formatBrl } from '../../utils/format-price';
 
 @Component({
   selector: 'app-watched-page',
@@ -54,12 +56,20 @@ export class WatchedPage implements OnInit, OnDestroy {
   formError = '';
   saving = false;
 
+  private nameQuerySub?: Subscription;
+
+  // Confirmação inline de remoção (substitui window.confirm)
+  confirmingRemoveId: number | null = null;
+
+  @ViewChild('isbnField') isbnField?: ElementRef;
+
   private sub?: Subscription;
 
   constructor(
     private service: WatchedService,
     private auth: AuthService,
     private catalog: CatalogService,
+    private i18n: I18nService,
   ) {}
 
   ngOnInit(): void {
@@ -67,7 +77,7 @@ export class WatchedPage implements OnInit, OnDestroy {
     this.sub = this.service.items$.subscribe(list => (this.items = list));
 
     // Mesmo debounce do /search: espera parar de digitar antes de consultar.
-    this.nameQuery$
+    this.nameQuerySub = this.nameQuery$
       .pipe(
         debounceTime(250),
         distinctUntilChanged(),
@@ -83,6 +93,7 @@ export class WatchedPage implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.sub?.unsubscribe();
+    this.nameQuerySub?.unsubscribe();
   }
 
   private recarregar(): void {
@@ -96,7 +107,12 @@ export class WatchedPage implements OnInit, OnDestroy {
     });
 
     this.service.load().subscribe({
-      next: () => (this.loading = false),
+      next: list => {
+        this.loading = false;
+        // Se ainda não há nenhum livro observado, já abre o formulário para a
+        // pessoa não ficar procurando onde adicionar.
+        if (list.length === 0) this.showForm = true;
+      },
       error: () => {
         this.loading = false;
         this.loadError = 'Não foi possível carregar sua lista. Tente novamente.';
@@ -181,6 +197,21 @@ export class WatchedPage implements OnInit, OnDestroy {
   cancelForm(): void {
     this.showForm = false;
     this.formError = '';
+    this.suggestions = [];
+    this.suggestionsOpen = false;
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocClick(e: MouseEvent): void {
+    if (this.suggestionsOpen && this.isbnField && !this.isbnField.nativeElement.contains(e.target)) {
+      this.suggestionsOpen = false;
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.suggestionsOpen = false;
+    this.confirmingRemoveId = null;
   }
 
   submit(): void {
@@ -192,9 +223,9 @@ export class WatchedPage implements OnInit, OnDestroy {
       return;
     }
 
-    const isbn = this.newIsbn.replace(/\D/g, '');
+    const isbn = this.newIsbn.replace(/[\s-]/g, '').toUpperCase();
 
-    if (isbn.length !== 10 && isbn.length !== 13) {
+    if (!/^\d{9}[\dX]$|^\d{13}$/.test(isbn)) {
       this.formError = 'Informe um ISBN de 10 ou 13 dígitos.';
       return;
     }
@@ -231,13 +262,31 @@ export class WatchedPage implements OnInit, OnDestroy {
     });
   }
 
-  remove(item: WatchedBook): void {
-    if (!confirm(`Remover "${item.title}" da lista de observados?`)) return;
-    this.service.remove(item.id).subscribe();
+  askRemove(item: WatchedBook): void {
+    this.confirmingRemoveId = item.id;
+  }
+
+  cancelRemove(): void {
+    this.confirmingRemoveId = null;
+  }
+
+  confirmRemove(item: WatchedBook): void {
+    this.confirmingRemoveId = null;
+    this.loadError = '';
+    this.service.remove(item.id).subscribe({
+      error: () => {
+        this.loadError = 'Não foi possível remover o livro. Tente novamente.';
+      },
+    });
   }
 
   togglePause(item: WatchedBook): void {
-    this.service.togglePause(item).subscribe();
+    this.loadError = '';
+    this.service.togglePause(item).subscribe({
+      error: () => {
+        this.loadError = 'Não foi possível atualizar o status. Tente novamente.';
+      },
+    });
   }
 
   /**
@@ -277,11 +326,14 @@ export class WatchedPage implements OnInit, OnDestroy {
   }
 
   ruleLabel(w: WatchedBook): string {
-    return WatchedService.ruleLabel(w);
+    if (w.rule === WatchRule.TargetPrice) {
+      return `${this.i18n.t('alvo')} ${formatBrl(w.targetPrice ?? 0)}`;
+    }
+    return `${this.i18n.t('queda de')} ${w.dropPercent}%`;
   }
 
   formatPrice(v?: number | null): string {
-    return v == null ? '—' : `R$ ${v.toFixed(2)}`;
+    return formatBrl(v);
   }
 
   /**

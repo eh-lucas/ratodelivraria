@@ -7,9 +7,9 @@
       </svg> {{ 'Nova busca' | t }} </button>
 
     <div class="summary-query">
-      @if (isMultiBook) {
-        <span class="summary-label">{{ books.length }} {{ 'livro|livros' | tp:books.length }}</span>
-      }
+<      <span class="summary-label">
+        @if (isMultiBook) { {{ books.length }} {{ 'livro|livros' | tp:books.length }} } @else { ISBN }
+      </span>
       <span class="summary-isbns" [title]="searchLabel">{{ searchLabel }}</span>
     </div>
 
@@ -20,21 +20,32 @@
         <span class="summary-label">{{ 'Menor preço' | t }}</span>
         <span class="summary-price">{{ formatPrice(bestOffer.total) }}</span>
       }
-
-      <!-- Um livro so nao rende a tabela "Por livro", e e justamente o caso mais
-           comum de querer acompanhar o preco. Entao o botao vem para o resumo. -->
-      @if (!isLoading && !isMultiBook && books.length === 1 && bestOffer) {
-        <button type="button" class="watch-btn summary-watch"
-                [class.is-watched]="jaObservado(books[0].isbn)"
-                [disabled]="jaObservado(books[0].isbn) || observando === books[0].isbn"
-                (click)="observar(books[0].isbn, bookStats[0]?.title)">
-          @if (observando === books[0].isbn) {
-            {{ 'salvando…' | t }}
-          } @else if (jaObservado(books[0].isbn)) {
-            {{ 'observando' | t }}
-          } @else {
-            {{ 'Observar preço' | t }}
-          }
+<
+      <!-- Sempre visivel no resumo, desde o carregamento: observar nao pode
+           depender de a busca terminar nem de a pessoa achar a tabela por livro. -->
+      @if (books.length > 0) {
+        <button
+          type="button"
+          class="watch-btn summary-watch"
+          [class.done]="todosObservados"
+          [class.is-watched]="todosObservados"
+          [disabled]="todosObservados || observando !== null"
+          (click)="isMultiBook ? observarTodos() : observar(books[0].isbn, bookStats[0]?.title)"
+          [title]="(todosObservados ? 'Observando ✓' : (isMultiBook ? 'Observar estes livros' : 'Observar preço')) | t"
+        >
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>
+            <circle cx="12" cy="12" r="3" stroke-width="2"/>
+          </svg>
+          <span class="watch-btn-label">
+            @if (todosObservados) {
+              {{ 'Observando ✓' | t }}
+            } @else if (observando) {
+              {{ 'salvando…' | t }}
+            } @else {
+              {{ (isMultiBook ? 'Observar estes livros' : 'Observar preço') | t }}
+            }
+          </span>
         </button>
       }
     </div>
@@ -220,13 +231,18 @@
             <li><span>{{ 'Falharam' | t }}</span><strong>{{ failedCount }}</strong></li>
             <li><span>{{ 'Tempo total' | t }}</span><strong>{{ (result.executionTimeMs / 1000).toFixed(1) }}s</strong></li>
             <li><span>{{ 'Resposta média' | t }}</span><strong>{{ formatMs(avgResponseMs) }}</strong></li>
-            <li><span>{{ 'Créditos' | t }}</span><strong>{{ result.creditsUsed }}</strong></li>
+            @if (creditsEnabled) {
+              <li><span>{{ 'Créditos' | t }}</span><strong>{{ result.creditsUsed }}</strong></li>
+            }
             @if (cachedQueries > 0) {
               <li><span>{{ 'Do cache' | t }}</span><strong>{{ cachedQueries }}</strong></li>
             }
           </ul>
           <button type="button" class="btn-ghost small" (click)="refresh()">
-            {{ 'Refazer busca' | t }} ({{ totalQueried * books.length }} {{ 'créditos' | t }})
+            {{ 'Refazer busca' | t }}
+            @if (creditsEnabled) {
+              ({{ totalQueried * books.length }} {{ 'créditos' | t }})
+            }
           </button>
           @if (fromCachedSnapshot) {
             <p class="meta-note">{{ 'Resultado desta sessão, sem custo adicional.' | t }}</p>
@@ -293,7 +309,7 @@
                        barata, a posição real vai junto: destaque não pode virar
                        promessa de preço. -->
                   @if (o.isAmazon && !isBest(o) && o.priceRank > 0) {
-                    <span class="badge rank">{{ o.priceRank }}º {{ 'em preço' | t }} · {{ formatPrice(o.overBest) }} {{ 'a mais' | t }}</span>
+                    <span class="badge rank">{{ formatRank(o.priceRank) }} {{ 'em preço' | t }} · {{ formatPrice(o.overBest) }} {{ 'a mais' | t }}</span>
                   }
                   @if (!o.hasAllBooks) {
                     <span class="badge partial">{{ o.booksFound }} {{ 'de' | t }} {{ o.totalBooks }} {{ 'livros' | t }}</span>
@@ -442,7 +458,7 @@
                             @case ('empty') { <span class="status empty">{{ '— sem resultado' | t }}</span> }
                             @case ('fail') {
                               <span class="status fail" [title]="q.errorMessage || ''">
-                                ✗ {{ q.errorType || 'falha' }}
+                                ✗ {{ q.errorType || ('falha' | t) }}
                               </span>
                             }
                           }

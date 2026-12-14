@@ -3,7 +3,7 @@
     <!-- Header -->
     <div class="profile-header">
       <h1>{{ 'Meu Perfil' | t }}</h1>
-      <p>{{ 'Gerencie suas informacoes e creditos' | t }}</p>
+      <p>{{ (creditsEnabled ? 'Gerencie suas informações e créditos' : 'Gerencie as informações da sua conta') | t }}</p>
     </div>
 
     <!-- Loading -->
@@ -26,7 +26,7 @@
       <div class="cards-grid">
         <!-- User Info Card -->
         <div class="card">
-          <h2>{{ 'Informacoes do Usuario' | t }}</h2>
+          <h2>{{ 'Informações do Usuário' | t }}</h2>
           <div class="info-list">
             <div class="info-row">
               <span class="label">{{ 'Nome:' | t }}</span>
@@ -40,33 +40,36 @@
         </div>
 
         <!-- Credits Card -->
-        <div class="card">
-          <h2>{{ 'Meus Creditos' | t }}</h2>
-          <div class="credits-display">
-            <span class="credits-amount">{{ userCredits.availableCredits }}</span>
-            <p class="credits-label">{{ 'creditos disponiveis' | t }}</p>
+        @if (creditsEnabled) {
+          <div class="card">
+            <h2>{{ 'Meus Créditos' | t }}</h2>
+            <div class="credits-display">
+              <span class="credits-amount">{{ userCredits.availableCredits }}</span>
+              <p class="credits-label">{{ 'créditos disponíveis' | t }}</p>
+            </div>
+            <div class="credits-stats">
+              <div class="stat-row">
+                <span>{{ 'Total utilizado:' | t }}</span>
+                <span>{{ userCredits.totalCreditsUsed }} {{ 'créditos' | t }}</span>
+              </div>
+              <div class="stat-row">
+                <span>{{ 'Custo estimado por busca:' | t }}</span>
+                <span>~{{ userCredits.estimatedCostPerSearch }} {{ 'créditos' | t }}</span>
+              </div>
+              <div class="stat-row">
+                <span>{{ 'Buscas restantes (estimado):' | t }}</span>
+                <span>~{{ userCredits.estimatedSearchesRemaining }}</span>
+              </div>
+            </div>
+            <a routerLink="/credits" class="btn-buy-credits">{{ 'Comprar Créditos' | t }}</a>
           </div>
-          <div class="credits-stats">
-            <div class="stat-row">
-              <span>{{ 'Total utilizado:' | t }}</span>
-              <span>{{ userCredits.totalCreditsUsed }} creditos</span>
-            </div>
-            <div class="stat-row">
-              <span>{{ 'Custo estimado por busca:' | t }}</span>
-              <span>~{{ userCredits.estimatedCostPerSearch }} creditos</span>
-            </div>
-            <div class="stat-row">
-              <span>{{ 'Buscas restantes (estimado):' | t }}</span>
-              <span>~{{ userCredits.estimatedSearchesRemaining }}</span>
-            </div>
-          </div>
-          <a routerLink="/credits" class="btn-buy-credits">{{ 'Comprar Creditos' | t }}</a>
-        </div>
+        }
       </div>
 
       <!-- Credit History -->
+      @if (creditsEnabled) {
       <div class="history-card">
-        <h2>{{ 'Historico de Creditos' | t }}</h2>
+        <h2>{{ 'Histórico de Créditos' | t }}</h2>
 
         @if (historyLoading) {
           <div class="loading-container">
@@ -75,7 +78,7 @@
         }
 
         @if (!historyLoading && creditHistory.length === 0) {
-          <p class="empty-history">{{ 'Nenhuma transacao encontrada.' | t }}</p>
+          <p class="empty-history">{{ 'Nenhuma transação encontrada.' | t }}</p>
         }
 
         @if (!historyLoading && creditHistory.length > 0) {
@@ -85,7 +88,7 @@
                 <tr>
                   <th>{{ 'Data' | t }}</th>
                   <th>{{ 'Tipo' | t }}</th>
-                  <th>{{ 'Descricao' | t }}</th>
+                  <th>{{ 'Descrição' | t }}</th>
                   <th>{{ 'Valor' | t }}</th>
                   <th>{{ 'Saldo' | t }}</th>
                 </tr>
@@ -118,11 +121,12 @@
           <!-- Pagination -->
           <div class="pagination">
             <button (click)="previousPage()" [disabled]="!hasPreviousPage"> {{ 'Anterior' | t }} </button>
-            <span class="page-info">{{ 'Pagina' | t }} {{ currentPage }} {{ 'de' | t }} {{ totalPages }}</span>
-            <button (click)="nextPage()" [disabled]="!hasNextPage"> {{ 'Proxima' | t }} </button>
+            <span class="page-info">{{ 'Página' | t }} {{ currentPage }} {{ 'de' | t }} {{ totalPages }}</span>
+            <button (click)="nextPage()" [disabled]="!hasNextPage"> {{ 'Próxima' | t }} </button>
           </div>
         }
       </div>
+      }
     }
   </div>
 </div>

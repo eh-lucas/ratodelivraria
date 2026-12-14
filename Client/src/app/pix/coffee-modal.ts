@@ -1,4 +1,4 @@
-import { Component, EventEmitter, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, HostListener, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import * as QRCode from 'qrcode';
@@ -64,9 +64,28 @@ export class CoffeeModalComponent implements OnInit {
   }
 
   async copyPayload(): Promise<void> {
-    await navigator.clipboard.writeText(this.payload);
-    this.copied = true;
-    setTimeout(() => (this.copied = false), 2500);
+    try {
+      await navigator.clipboard.writeText(this.payload);
+      this.copied = true;
+      setTimeout(() => (this.copied = false), 2500);
+    } catch {
+      // Fallback para contextos sem permissão de clipboard (ex.: HTTP local)
+      const area = document.createElement('textarea');
+      area.value = this.payload;
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand('copy');
+      document.body.removeChild(area);
+      this.copied = true;
+      setTimeout(() => (this.copied = false), 2500);
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.close.emit();
   }
 
   onBackdrop(event: MouseEvent): void {

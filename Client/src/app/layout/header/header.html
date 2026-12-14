@@ -11,14 +11,24 @@
   </a>
 
   <div class="actions">
-    <button type="button" class="lang-btn" (click)="toggleLang()"
-            [title]="otherLang === 'EN' ? 'Switch to English' : 'Mudar para português'">
-      <svg class="lang-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="9" stroke-width="2"/>
-        <path stroke-width="2" d="M3 12h18M12 3c2.5 2.7 2.5 15 0 18M12 3c-2.5 2.7-2.5 15 0 18"/>
-      </svg>
-      <span>{{ otherLang }}</span>
-    </button>
+    <div class="lang-switch" role="group" [attr.aria-label]="'Idioma' | t">
+      <button
+        type="button"
+        class="lang-opt"
+        [class.active]="currentLang === 'pt'"
+        [attr.aria-pressed]="currentLang === 'pt'"
+        (click)="setLang('pt')"
+        title="Português"
+      >PT</button>
+      <button
+        type="button"
+        class="lang-opt"
+        [class.active]="currentLang === 'en'"
+        [attr.aria-pressed]="currentLang === 'en'"
+        (click)="setLang('en')"
+        title="English"
+      >EN</button>
+    </div>
 
     @if (creditsEnabled && isAuthenticated && userCredits) {
       <a routerLink="/credits" class="credits" [title]="'Comprar créditos' | t">

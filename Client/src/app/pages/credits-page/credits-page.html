@@ -2,7 +2,7 @@
   <div class="credits-content">
     <!-- Header -->
     <div class="credits-header">
-      <h1>{{ 'Comprar Creditos' | t }}</h1>
+      <h1>{{ 'Comprar Créditos' | t }}</h1>
       <p>{{ 'Escolha o pacote ideal para suas necessidades' | t }}</p>
     </div>
 
@@ -11,7 +11,7 @@
       <div class="current-balance">
         <div class="balance-label">{{ 'Saldo Atual' | t }}</div>
         <span class="balance-amount">{{ userCredits.availableCredits }}</span>
-        <span class="balance-suffix">{{ 'creditos' | t }}</span>
+        <span class="balance-suffix">{{ 'créditos' | t }}</span>
       </div>
     }
 
@@ -46,7 +46,9 @@
             [class.purchasing]="purchasing && selectedPackageId === pkg.id"
           >
             <!-- Popular Badge -->
-            <div class="popular-badge">POPULAR</div>
+            @if (pkg.isPopular) {
+              <div class="popular-badge">{{ 'Popular' | t }}</div>
+            }
 
             <!-- Package Icon -->
             <div class="package-icon" [ngClass]="getPackageColor(pkg.name)">
@@ -69,13 +71,13 @@
               @if (pkg.bonusCredits > 0) {
                 <span class="credits-bonus">+{{ pkg.bonusCredits }}</span>
               }
-              <span class="credits-total">= {{ pkg.totalCredits }} creditos total</span>
+              <span class="credits-total">= {{ pkg.totalCredits }} {{ 'créditos no total' | t }}</span>
             </div>
 
             <!-- Price -->
             <div class="package-price">
               <span class="price-amount">{{ pkg.priceFormatted }}</span>
-              <span class="price-per-credit">R$ {{ pkg.pricePerCredit.toFixed(3) }}/credito</span>
+              <span class="price-per-credit">R$ {{ pkg.pricePerCredit.toFixed(3).replace('.', ',') }}/{{ 'crédito' | t }}</span>
             </div>
 
             <!-- Savings Badge -->
@@ -93,9 +95,9 @@
               [ngClass]="pkg.isPopular ? 'popular' : 'primary'"
             >
               @if (purchasing && selectedPackageId === pkg.id) {
-                Processando...
+                {{ 'Processando…' | t }}
               } @else {
-                Comprar Agora
+                {{ 'Comprar agora' | t }}
               }
             </button>
           </div>
@@ -105,7 +107,7 @@
 
     <!-- No packages -->
     @if (!loading && packages.length === 0) {
-      <div class="error-message"> {{ 'Nenhum pacote disponivel no momento.' | t }} <button (click)="loadData()">{{ 'Tentar novamente' | t }}</button>
+      <div class="error-message"> {{ 'Nenhum pacote disponível no momento.' | t }} <button (click)="loadData()">{{ 'Tentar novamente' | t }}</button>
       </div>
     }
 

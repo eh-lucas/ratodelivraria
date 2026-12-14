@@ -216,6 +216,15 @@
   white-space: nowrap;
 }
 
+.book-isbn {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+
+  &.sub {
+    font-size: 0.75rem;
+    color: var(--text-subtle);
+  }
+}
+
 .qty {
   display: flex;
   align-items: center;
@@ -449,16 +458,16 @@
 }
 
 @media (max-width: 600px) {
-  .search { padding: var(--space-5) var(--space-4) var(--space-8); }
+  .search-wrap { padding: var(--space-5) var(--space-4) var(--space-8); }
 
   // Em 320–414 px não cabem capa, título, quantidade e remover numa linha só:
   // a quantidade desce para baixo do título, e o título ganha a largura toda.
   .book-row {
     display: grid;
-    grid-template-columns: 32px minmax(0, 1fr) auto;
+    grid-template-columns: 32px minmax(0, 1fr) auto auto;
     grid-template-areas:
-      "cover text remove"
-      "cover qty  remove";
+      "cover text eye remove"
+      "cover qty  eye  remove";
     column-gap: var(--space-3);
     row-gap: var(--space-2);
     padding: var(--space-2) var(--space-3);
@@ -466,6 +475,7 @@
   .book-cover { grid-area: cover; align-self: start; }
   .book-text { grid-area: text; }
   .qty { grid-area: qty; justify-self: start; }
+  .eye-btn { grid-area: eye; align-self: center; margin-right: 0; }
   .book-remove { grid-area: remove; align-self: center; }
   .qty button { width: 28px; height: 28px; }
   .qty-value { min-width: 22px; }
@@ -492,7 +502,17 @@
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
+.suggestion-row {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+
+  &:last-child { border-bottom: none; }
+}
+
 .suggestion-item {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -542,6 +562,36 @@
   gap: 2px;
   flex: 1;
   min-width: 0;
+}
+
+.eye-btn {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  margin-right: var(--space-2);
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-subtle);
+  transition: background 0.15s ease, color 0.15s ease;
+
+  svg { width: 17px; height: 17px; }
+
+  &:hover:not(:disabled) {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+
+  &.active {
+    background: var(--success-soft);
+    color: var(--success-strong);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: wait;
+  }
 }
 
 .suggestion-title {
@@ -625,10 +675,19 @@
 .popular-pos {
   flex-shrink: 0;
   width: 1.5rem;
-  font-size: var(--fs-sm);
+  height: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-subtle);
-  text-align: right;
+
+  &.top {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
 }
 
 .popular-info {

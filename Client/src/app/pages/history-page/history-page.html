@@ -79,8 +79,10 @@
                 <span class="meta-time">{{ t.startedAt | date:'HH:mm' }}</span>
                 <span class="dot">·</span>
                 <span>{{ t.offersCount }} {{ 'oferta|ofertas' | tp:t.offersCount }} {{ 'em' | t }} {{ t.totalProvidersQueried }} {{ 'sites' | t }}</span>
-                <span class="dot">·</span>
-                <span>{{ t.costCredits }} {{ 'créditos' | t }}</span>
+                @if (creditsEnabled) {
+                  <span class="dot">·</span>
+                  <span>{{ t.costCredits }} {{ 'créditos' | t }}</span>
+                }
                 <!-- "falhou" só quando nenhuma loja respondeu; loja que respondeu
                      "não tenho" é resultado, não falha. -->
                 @if (!t.isSuccess && t.successfulQueries === 0) {
@@ -128,6 +130,9 @@
                 @if (dParsed.type === 'cart') { <span class="tag tag-cart">{{ 'Carrinho' | t }}</span> }
                 @if (dParsed.isbn) { <span class="isbn-small">ISBN {{ dParsed.isbn }}</span> }
               </p>
+              @if (dParsed.isbn) {
+                <button type="button" class="btn-ghost small" (click)="searchAgain(detail)">{{ 'Buscar de novo' | t }}</button>
+              }
             </div>
           </div>
 
@@ -150,7 +155,9 @@
             <div><span>{{ 'Sites consultados' | t }}</span><strong>{{ detail.totalProvidersQueried }}</strong></div>
             <div><span>{{ 'Com o livro' | t }}</span><strong>{{ detail.offersCount }}</strong></div>
             <div><span>{{ 'Tempo' | t }}</span><strong>{{ (detail.executionTimeMs / 1000).toFixed(1) }}s</strong></div>
-            <div><span>{{ 'Custo' | t }}</span><strong>{{ detail.costCredits }} {{ 'créditos' | t }}</strong></div>
+            @if (creditsEnabled) {
+              <div><span>{{ 'Custo' | t }}</span><strong>{{ detail.costCredits }} {{ 'créditos' | t }}</strong></div>
+            }
           </div>
 
           <h3 class="modal-subtitle">{{ 'Resultados por site' | t }} ({{ detail.queries.length }})</h3>

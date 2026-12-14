@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '../../i18n/translate-pipe';
@@ -11,6 +11,8 @@ import {
   TransactionHistory,
   TransactionDetail,
 } from '../../services/transaction-service';
+import { formatBrl } from '../../utils/format-price';
+import { environment } from '../../../environments/environment';
 
 interface ParsedInput {
   type: 'cart' | 'single' | 'unknown';
@@ -33,6 +35,7 @@ interface DayGroup {
   styleUrl: './history-page.scss',
 })
 export class HistoryPage implements OnInit {
+  readonly creditsEnabled = environment.creditsEnabled;
   transactions: TransactionHistory[] = [];
   groups: DayGroup[] = [];
   isLoading = false;
@@ -129,6 +132,11 @@ export class HistoryPage implements OnInit {
     this.router.navigate(['/resultado'], { queryParams: { isbn } });
   }
 
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.detail || this.detailLoading) this.closeDetail();
+  }
+
   // Diferencia carrinho de consulta unitária. Backend salva { isbn, isCart } por transação.
   // Mesmo no carrinho, cada livro vira uma transação separada — o flag isCart indica o contexto.
   parseInput(json: string): ParsedInput {
@@ -174,8 +182,7 @@ export class HistoryPage implements OnInit {
   }
 
   formatPrice(price?: number | null): string {
-    if (price == null) return '—';
-    return `R$ ${price.toFixed(2)}`;
+    return formatBrl(price);
   }
 
   /**

@@ -27,8 +27,13 @@ export class I18nService {
     return EN[text] ?? EN[text.trim()] ?? text;
   }
 
-  toggle(): void {
-    localStorage.setItem(STORAGE_KEY, this.lang === 'en' ? 'pt' : 'en');
+  setLang(next: Lang): void {
+    if (next === this.lang) return;
+    localStorage.setItem(STORAGE_KEY, next);
     location.reload();
+  }
+
+  toggle(): void {
+    this.setLang(this.lang === 'en' ? 'pt' : 'en');
   }
 }

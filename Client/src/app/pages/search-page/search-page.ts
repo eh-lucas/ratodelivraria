@@ -1,14 +1,18 @@
-import { Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
+import { Subject, Subscription, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
 import { CartService, CartBookItem, ProviderOption } from '../../services/cart-service';
 import { BookInfo, CatalogService, CatalogSuggestion } from '../../services/catalog-service';
 import { RankingService, PopularBook } from '../../services/ranking-service';
 import { SearchStateService } from '../../services/search-state';
+import { WatchedService, WatchRule } from '../../services/watched-service';
+import { AuthService } from '../../services/auth-service';
 import { TranslatePipe } from '../../i18n/translate-pipe';
 import { PluralPipe } from '../../i18n/plural-pipe';
+import { formatBrl } from '../../utils/format-price';
+import { environment } from '../../../environments/environment';
 
 const RECENT_KEY = 'sherlock.search.recent';
 const MAX_RECENT = 5;
@@ -27,6 +31,10 @@ interface RecentSearch {
  */
 const SUGGESTION_LIMIT = 25;
 
+interface SearchBookItem extends CartBookItem {
+  title?: string;
+}
+
 @Component({
   selector: 'search-page',
   standalone: true,
@@ -34,9 +42,11 @@ const SUGGESTION_LIMIT = 25;
   templateUrl: './search-page.html',
   styleUrl: './search-page.scss',
 })
-export class SearchPage implements OnInit {
+export class SearchPage implements OnInit, OnDestroy {
+  readonly creditsEnabled = environment.creditsEnabled;
+
   // Livros a consultar
-  books: CartBookItem[] = [];
+  books: SearchBookItem[] = [];
   newIsbn = '';
 
   // Sites disponíveis e selecionados
@@ -68,8 +78,15 @@ export class SearchPage implements OnInit {
   resolvingSuggestionId: number | null = null;
   suggestionError = '';
   private readonly nameQuery$ = new Subject<string>();
+  private nameQuerySub?: Subscription;
+  private watchedSub?: Subscription;
+
+  // Livros já observados (para acender o ícone de olhinho)
+  watchedIsbns = new Set<string>();
+  watchingKey: string | null = null;
 
   @ViewChild('providersBox') providersBox?: ElementRef;
+  @ViewChild('isbnForm') isbnForm?: ElementRef;
   @ViewChild('isbnInput') isbnInput?: ElementRef<HTMLInputElement>;
 
   constructor(
@@ -77,6 +94,8 @@ export class SearchPage implements OnInit {
     private catalogService: CatalogService,
     private rankingService: RankingService,
     private state: SearchStateService,
+    private watchedService: WatchedService,
+    private auth: AuthService,
     private router: Router,
   ) {}
 
@@ -85,7 +104,7 @@ export class SearchPage implements OnInit {
     this.state.ensureKnown(this.books.map(b => b.isbn)).subscribe();
 
     // Autocomplete por nome: espera o usuário parar de digitar antes de consultar
-    this.nameQuery$
+    this.nameQuerySub = this.nameQuery$
       .pipe(
         debounceTime(250),
         distinctUntilChanged(),
@@ -101,6 +120,15 @@ export class SearchPage implements OnInit {
       list.forEach(l => this.state.remember({ isbn: l.isbn, title: l.title, author: null, thumbUrl: null }));
     });
 
+    if (this.auth.isAuthenticated()) {
+      this.watchedSub = this.watchedService.items$.subscribe(list => {
+        this.watchedIsbns = new Set(list.map(w => w.isbn));
+      });
+      if (this.watchedService.list().length === 0) {
+        this.watchedService.load().subscribe({ error: () => {} });
+      }
+    }
+
     this.cartService.getActiveProviders().subscribe({
       next: list => {
         this.providers = list;
@@ -115,6 +143,11 @@ export class SearchPage implements OnInit {
         this.providersLoading = false;
       },
     });
+  }
+
+  ngOnDestroy(): void {
+    this.nameQuerySub?.unsubscribe();
+    this.watchedSub?.unsubscribe();
   }
 
   // ===== Livros =====
@@ -183,7 +216,7 @@ export class SearchPage implements OnInit {
 
     if (suggestion.isbn) {
       remember(suggestion.isbn);
-      this.addIsbn(suggestion.isbn);
+      this.addIsbn(suggestion.isbn, suggestion.title);
       return;
     }
 
@@ -193,16 +226,19 @@ export class SearchPage implements OnInit {
 
       if (result.found && result.isbn) {
         remember(result.isbn);
-        this.addIsbn(result.isbn);
+        this.addIsbn(result.isbn, result.title || suggestion.title);
       } else {
         this.suggestionError = result.error || 'Não foi possível identificar o ISBN deste título.';
       }
     });
   }
 
-  private addIsbn(isbn: string): void {
-    if (!this.books.some(b => b.isbn === isbn)) {
-      this.books.push({ isbn, quantity: 1 });
+  private addIsbn(isbn: string, title?: string): void {
+    const existing = this.books.find(b => b.isbn === isbn);
+    if (!existing) {
+      this.books.push({ isbn, quantity: 1, title });
+    } else if (title && !existing.title) {
+      existing.title = title;
     }
 
     this.newIsbn = '';
@@ -213,6 +249,67 @@ export class SearchPage implements OnInit {
 
   closeSuggestions(): void {
     this.suggestionsOpen = false;
+  }
+
+  // ===== Observar direto da busca =====
+
+  isWatched(isbn?: string | null): boolean {
+    return !!isbn && this.watchedIsbns.has(isbn);
+  }
+
+  watchSuggestion(suggestion: CatalogSuggestion, event: MouseEvent): void {
+    event.stopPropagation();
+    if (!this.auth.isAuthenticated()) {
+      this.router.navigate(['/login'], { queryParams: { redirect: '/search' } });
+      return;
+    }
+
+    if (suggestion.isbn) {
+      this.watchIsbn(suggestion.isbn, suggestion.title);
+      return;
+    }
+
+    this.watchingKey = `s:${suggestion.id}`;
+    this.suggestionError = '';
+    this.catalogService.resolveIsbn(suggestion.id).subscribe(result => {
+      if (result.found && result.isbn) {
+        suggestion.isbn = result.isbn;
+        this.watchIsbn(result.isbn, result.title || suggestion.title);
+      } else {
+        this.watchingKey = null;
+        this.suggestionError = result.error || 'Não foi possível identificar o ISBN deste título.';
+      }
+    });
+  }
+
+  watchIsbn(isbn: string, title?: string): void {
+    if (!this.auth.isAuthenticated()) {
+      this.router.navigate(['/login'], { queryParams: { redirect: '/search' } });
+      return;
+    }
+    if (this.watchedIsbns.has(isbn)) return;
+
+    this.watchingKey = isbn;
+    this.suggestionError = '';
+    this.watchedService.add([{
+      isbn,
+      title,
+      rule: WatchRule.PercentDrop,
+      dropPercent: 15,
+    }]).subscribe({
+      next: res => {
+        this.watchingKey = null;
+        if (res.rejected.length > 0 && res.items.length === 0) {
+          this.suggestionError = res.rejected[0].reason;
+          return;
+        }
+        this.watchedIsbns = new Set([...this.watchedIsbns, isbn]);
+      },
+      error: () => {
+        this.watchingKey = null;
+        this.suggestionError = 'Não foi possível observar este livro agora.';
+      },
+    });
   }
 
   removeBook(isbn: string): void {
@@ -283,6 +380,15 @@ export class SearchPage implements OnInit {
     if (this.providersOpen && this.providersBox && !this.providersBox.nativeElement.contains(e.target)) {
       this.providersOpen = false;
     }
+    if (this.suggestionsOpen && this.isbnForm && !this.isbnForm.nativeElement.contains(e.target)) {
+      this.closeSuggestions();
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.closeSuggestions();
+    this.providersOpen = false;
   }
 
   // ===== Custo e disparo =====
@@ -294,10 +400,21 @@ export class SearchPage implements OnInit {
   }
 
   get canSearch(): boolean {
-    return this.books.length > 0 && this.selectedProviderUrls.length > 0;
+    if (this.selectedProviderUrls.length === 0) return false;
+    if (this.books.length > 0) return true;
+    // Permite pesquisar direto sem clicar "Adicionar" primeiro quando há um ISBN digitado
+    return !this.isSearchingByName && this.normalizeIsbn(this.newIsbn).length > 0;
   }
 
   search(): void {
+    if (this.books.length === 0 && !this.isSearchingByName) {
+      const pending = this.normalizeIsbn(this.newIsbn);
+      if (pending) {
+        this.books.push({ isbn: pending, quantity: 1 });
+        this.newIsbn = '';
+      }
+    }
+
     if (!this.canSearch) return;
 
     // A tela de resultado é quem dispara a consulta; aqui só passamos o contexto
@@ -361,7 +478,7 @@ export class SearchPage implements OnInit {
 
   formatarPreco(valor: number | null): string {
     if (valor == null || valor <= 0) return '';
-    return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    return formatBrl(valor, '');
   }
 
   useRecent(r: RecentSearch): void {
